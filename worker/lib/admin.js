@@ -31,7 +31,7 @@ export async function handleAdmin(req, env, url, json) {
 
   if (p === "/admin/users" && req.method === "GET") {
     const users = (await env.DB.prepare(
-      "SELECT id,email,name,role,status,theme,channel,created_at,last_seen_at FROM users ORDER BY created_at").all()).results;
+      "SELECT id,email,name,role,status,theme,created_at,last_seen_at FROM users ORDER BY created_at").all()).results;
     const fb = (await env.DB.prepare("SELECT user_id, COUNT(*) c FROM feedback GROUP BY user_id").all()).results;
     const ac = (await env.DB.prepare("SELECT user_id, COUNT(*) c FROM activity GROUP BY user_id").all()).results;
     const fbm = Object.fromEntries(fb.map((r) => [r.user_id, r.c]));

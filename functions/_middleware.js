@@ -28,9 +28,8 @@ document.getElementById('login').onclick=function(){msg.textContent='';post('/au
 
 export async function onRequest(context) {
   const { request, env, next } = context;
-  const url = new URL(request.url);
-  // API 基址:优先 env.SITE_API;否则按域名推导(host 含 gray → 灰度 API,否则生产)。
-  const api = env.SITE_API || (url.hostname.includes("gray") ? "https://gray-feedback.xdzq.org" : "https://feedback.xdzq.org");
+  // API 基址:优先 env.SITE_API,否则生产反馈 Worker。
+  const api = env.SITE_API || "https://feedback.xdzq.org";
   // 会话校验:把 lns cookie 转发给 API Worker 的 /me(Worker 持有会话 KV)。
   // 这样 Pages【无需绑定 KV】,且每次进站都经 /me 重查用户状态(禁用/删除即刻挡下),更安全;
   // /me 不通(worker 故障)→ sess=null → 返回登录页(fail-closed,不会 500)。
