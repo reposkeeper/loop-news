@@ -1,0 +1,57 @@
+# 出版流水线:新闻仓 handoff → 本平台仓编译 → Cloudflare 全量部署
+# 触发:
+#   - repository_dispatch(news-updated):新闻仓 scripts/handoff.sh 上传 R2 快照后回调
+#   - push(main):平台代码改动后用 R2 里最近一次内容快照重新出版
+#   - workflow_dispatch:手动彩排/补救
+# Secrets:CLOUDFLARE_API_TOKEN(Pages/Workers/R2/D1 权限)、CLOUDFLARE_ACCOUNT_ID
+name: publish
+
+on:
+  repository_dispatch:
+    types: [news-updated]
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 安装依赖(workers-og + 预热 wrangler)
+        run: |
+          npm ci
+          npx --yes wrangler --version
+
+      - name: 拉取内容快照(R2 handoff)
+        run: |
+          if npx wrangler r2 object get "loop-news/handoff/latest.tar.gz" --file /tmp/handoff.tar.gz --remote; then
+            mkdir -p /tmp/ops
+            tar -xzf /tmp/handoff.tar.gz -C /tmp/ops
+            echo "LN_OPS_DIR=/tmp/ops" >> "$GITHUB_ENV"
+            echo "── manifest(与新闻仓 git 对账)──"
+            cat /tmp/ops/manifest.json 2>/dev/null || echo "(快照无 manifest.json)"
+          else
+            # 拆仓过渡期:R2 还没有快照时用本仓自带内容;拆仓完成后不应再走到这里
+            echo "::warning::R2 无 handoff 快照,回退使用仓库自带内容"
+            echo "LN_OPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          fi
+
+      - name: 编译 + 全量部署(Pages / R2 / D1 / Worker×2)
+        run: bash scripts/deploy-cloudflare.sh
+
+      - name: 预热分享图缓存(R2)
+        run: python3 scripts/warm-share.py
