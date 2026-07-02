@@ -4,17 +4,21 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# 内容根(data/config/state/prompts):默认本仓;拆仓/CI 里经 LN_OPS_DIR 指向新闻内容目录
+OPS="${LN_OPS_DIR:-$PWD}"
+export LN_OPS_DIR="$OPS"
+
 PAGES_PROJECT="${CF_PAGES_PROJECT:-loop-news}"
 R2_BUCKET="${CF_R2_BUCKET:-loop-news}"
 
-echo "[deploy] 1/6 编译静态站 → docs/"
+echo "[deploy] 1/6 编译静态站 → $OPS/docs/"
 python3 web/compile.py
 
-echo "[deploy] 2/6 部署 Pages(静态站)"
-npx wrangler pages deploy docs --project-name="$PAGES_PROJECT"
+echo "[deploy] 2/6 部署 Pages(静态站;functions/ 取自平台仓根)"
+npx wrangler pages deploy "$OPS/docs" --project-name="$PAGES_PROJECT"
 
 echo "[deploy] 3/6 同步常用词到 R2(弹窗 chips 数据源)"
-npx wrangler r2 object put "$R2_BUCKET/config/feedback_tags.json" --file config/feedback_tags.json --content-type application/json --remote
+npx wrangler r2 object put "$R2_BUCKET/config/feedback_tags.json" --file "$OPS/config/feedback_tags.json" --content-type application/json --remote
 
 echo "[deploy] 4/6 应用 D1 schema(幂等;账号体系:用户/活动/反馈/收藏/关注/已读/请求)"
 npx wrangler d1 execute loop-news-db --remote --file worker/schema.sql

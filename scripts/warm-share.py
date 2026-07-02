@@ -9,11 +9,13 @@
 import json, os, sys, re, subprocess, glob, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# 内容根(data/config):默认本仓;拆仓/CI 里经 LN_OPS_DIR 指向新闻内容目录
+OPS = os.path.abspath(os.environ.get("LN_OPS_DIR") or ROOT)
 
 
 def share_api():
     try:
-        y = open(os.path.join(ROOT, "config/loop.yaml"), encoding="utf-8").read()
+        y = open(os.path.join(OPS, "config/loop.yaml"), encoding="utf-8").read()
         m = re.search(r'share_api_url:\s*"([^"]+)"', y)
         if m:
             return m.group(1)
@@ -66,7 +68,7 @@ def post(api, card, tries=5):
 
 
 def warm(date, force=False, passes=3):
-    ap = os.path.join(ROOT, f"data/analysis/{date}.json")
+    ap = os.path.join(OPS, f"data/analysis/{date}.json")
     if not os.path.exists(ap):
         print(f"[warm-share] 无 {date} 分析,跳过")
         return 0
@@ -108,7 +110,7 @@ def main():
     args = [x for x in args if x != "--force"]
     date = args[0] if args else None
     if not date:
-        ds = sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(ROOT, "data/analysis/*.json")))
+        ds = sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(OPS, "data/analysis/*.json")))
         date = ds[-1] if ds else None
     if not date:
         sys.exit("no analysis date")

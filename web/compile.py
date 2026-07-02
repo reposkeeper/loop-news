@@ -12,16 +12,18 @@
 import sys, os, json, html, glob, shutil, re, math
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ANALYSIS_DIR = os.path.join(ROOT, "data", "analysis")
-CORPUS_DIR = os.path.join(ROOT, "data", "corpus")
-THREADS_PATH = os.path.join(ROOT, "data", "threads.json")
-SERIES_DIR = os.path.join(ROOT, "data", "series")
-DOSSIERS_DIR = os.path.join(ROOT, "data", "dossiers")
-DOCS_DIR = os.environ.get("LN_DOCS_DIR") or os.path.join(ROOT, "docs")  # 自检时可指向临时目录
+# 内容根(data/config/state/prompts):默认本仓;拆仓/CI 里经 LN_OPS_DIR 指向新闻内容目录
+OPS = os.path.abspath(os.environ.get("LN_OPS_DIR") or ROOT)
+ANALYSIS_DIR = os.path.join(OPS, "data", "analysis")
+CORPUS_DIR = os.path.join(OPS, "data", "corpus")
+THREADS_PATH = os.path.join(OPS, "data", "threads.json")
+SERIES_DIR = os.path.join(OPS, "data", "series")
+DOSSIERS_DIR = os.path.join(OPS, "data", "dossiers")
+DOCS_DIR = os.environ.get("LN_DOCS_DIR") or os.path.join(OPS, "docs")  # 自检时可指向临时目录
 TPL = os.path.join(ROOT, "web", "templates", "page.html")
 ASSETS_SRC = os.path.join(ROOT, "web", "assets")
 ASSETS_DST = os.path.join(DOCS_DIR, "assets")
-CFG_PATH = os.path.join(ROOT, "config", "loop.yaml")
+CFG_PATH = os.path.join(OPS, "config", "loop.yaml")
 GRADE_CLASS = {"事实": "grade-fact", "推断": "grade-infer", "预测": "grade-predict"}
 
 
@@ -786,7 +788,7 @@ def main():
     cfg = load_yaml_min(CFG_PATH) if os.path.exists(CFG_PATH) else {}
     global HL_CAP
     HL_CAP = int(cfg_get(cfg, "feedback.highlight_max", 2) or 2)
-    fb_tags = load_json(os.path.join(ROOT, "config", "feedback_tags.json"), {}) or {}
+    fb_tags = load_json(os.path.join(OPS, "config", "feedback_tags.json"), {}) or {}
     dates = all_dates()
     if not dates:
         sys.exit("[compile] data/analysis 下没有任何分析文件。")
@@ -794,7 +796,7 @@ def main():
     id_to_date = build_id_to_date()
     threads = (load_json(THREADS_PATH, {}) or {}).get("threads", [])
     changelog_md = ""
-    cpath = os.path.join(ROOT, "prompts", "CHANGELOG.md")
+    cpath = os.path.join(OPS, "prompts", "CHANGELOG.md")
     if os.path.exists(cpath):
         with open(cpath, encoding="utf-8") as f:
             changelog_md = f.read()
@@ -802,10 +804,10 @@ def main():
     threads_view = render_threads(threads)
     evolution_view = render_evolution(changelog_md)
     favorites_view = render_favorites()
-    ledger = load_json(os.path.join(ROOT, "data", "feedback_ledger.json"), {}) or {}
+    ledger = load_json(os.path.join(OPS, "data", "feedback_ledger.json"), {}) or {}
     feedback_view = render_feedback(ledger)
-    scores = load_json(os.path.join(ROOT, "state", "scores.json"), {}) or {}
-    srcq = load_json(os.path.join(ROOT, "data", "source_quality.json"), {}) or {}
+    scores = load_json(os.path.join(OPS, "state", "scores.json"), {}) or {}
+    srcq = load_json(os.path.join(OPS, "data", "source_quality.json"), {}) or {}
     dashboard_view = render_dashboard(scores, srcq)
     dossiers = load_dossiers()
     dossier_nav = render_dossier_nav(dossiers)
