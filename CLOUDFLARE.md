@@ -37,7 +37,7 @@ npx wrangler pages project create loop-news --production-branch main
   (不接自定义域也行,Worker 默认有 `https://loop-news-feedback.<你的子域>.workers.dev`。)
 
 ## 把前端指向反馈 API
-编辑 `config/loop.yaml`:
+编辑**新闻仓 loop-news-ops** 的 `config/loop.yaml`:
 ```yaml
 feedback:
   api_url: "https://feedback.你的域名"   # 或上面的 *.workers.dev 地址
@@ -85,4 +85,4 @@ OWNER_EMAIL=you@example.com bash scripts/setup-auth.sh
 - **等价的 HTTP 接口**(供前端/以后 admin 面板用):`GET https://feedback.你的域名/feedback?role=owner`(需带登录 session cookie)。
 
 ## 回退
-不想用 Cloudflare 时,`scripts/publish.sh` 仍可把 `docs/` 推回 GitHub Pages;本地仍可 `python3 server/feedback_server.py`(注意:本地反馈服务器是账号体系之前的旧路径,已不是当前反馈主存储)。
+本地仍可 `python3 server/feedback_server.py` 起零依赖反馈服务(注意:这是账号体系之前的旧路径,已不是当前反馈主存储)。GitHub Pages 发布路径已随两仓拆分退役,Cloudflare 是唯一发布通道。

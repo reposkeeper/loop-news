@@ -1,11 +1,8 @@
 {
   "name": "loop-news",
   "version": "1.0.0",
-  "description": "一个**自循环、可自我进化**的新闻情报系统。它持续从多语种、多平台采集新闻,沉淀成长期语料库, 每天用方法论挖掘**不同时间新闻之间的深层关联**,产出**有价值的结论**,再编译成纯静态网页发布到 GitHub Pages。系统还会自评质量、自动改进自己的采集提示词与分析方法论,**越跑越聪明**。",
+  "description": "Loop News 平台仓:单页编译器、网站模板、登录门、反馈/账号 API、分享出图与部署 CI。内容与运营见 loop-news-ops。",
   "main": "index.js",
-  "directories": {
-    "doc": "docs"
-  },
   "scripts": {
     "test": "vitest run"
   },

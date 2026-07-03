@@ -4,7 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# 内容根(data/config/state/prompts):默认本仓;拆仓/CI 里经 LN_OPS_DIR 指向新闻内容目录
+# 内容根(data/config/state/prompts):经 LN_OPS_DIR 指定;未指定时优先并排的新闻仓 loop-news-ops
+if [ -z "${LN_OPS_DIR:-}" ] && [ -d "$PWD/../loop-news-ops/data" ]; then
+  LN_OPS_DIR="$PWD/../loop-news-ops"
+fi
 OPS="${LN_OPS_DIR:-$PWD}"
 export LN_OPS_DIR="$OPS"
 

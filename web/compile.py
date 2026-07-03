@@ -791,7 +791,7 @@ def main():
     fb_tags = load_json(os.path.join(OPS, "config", "feedback_tags.json"), {}) or {}
     dates = all_dates()
     if not dates:
-        sys.exit("[compile] data/analysis 下没有任何分析文件。")
+        sys.exit(f"[compile] {ANALYSIS_DIR} 下没有任何分析文件(内容在新闻仓时用 LN_OPS_DIR 指定,如 LN_OPS_DIR=../loop-news-ops)。")
     analyses = {d: load_json(os.path.join(ANALYSIS_DIR, d + ".json"), {}) for d in dates}
     id_to_date = build_id_to_date()
     threads = (load_json(THREADS_PATH, {}) or {}).get("threads", [])

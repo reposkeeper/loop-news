@@ -57,9 +57,8 @@ jobs:
             echo "── manifest(与新闻仓 git 对账)──"
             cat /tmp/ops/manifest.json 2>/dev/null || echo "(快照无 manifest.json)"
           else
-            # 拆仓过渡期:R2 还没有快照时用本仓自带内容;拆仓完成后不应再走到这里
-            echo "::warning::R2 无 handoff 快照,回退使用仓库自带内容"
-            echo "LN_OPS_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+            echo "::error::R2 无 handoff 快照(先在新闻仓 loop-news-ops 跑 scripts/handoff.sh),无法出版"
+            exit 1
           fi
 
       - name: 编译 + 全量部署(Pages / R2 / D1 / Worker×2)
