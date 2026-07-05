@@ -495,25 +495,31 @@ TYPE_LABEL = {"request": "请求", "follow": "关注", "adopt": "采用", "ask":
 
 
 def render_feedback(ledger):
-    """「📋 反馈台账」:实时反馈(前端拉服务)+ 进化台账(哪一轮覆盖了什么,来自 data/feedback_ledger.json)。"""
+    """「📋 反馈台账」两列:左=已收纳(按进化轮;方法折叠,owner 才有展开入口),右=等待处理(前端拉服务填充)。
+    提出人由前端按「covered.text ↔ 反馈原文」匹配补齐(data-text 即匹配锚点)。"""
     cards = []
     for cyc in (ledger.get("cycles", []) if isinstance(ledger, dict) else []):
         rows = "".join(
-            f'<li class="lg-item"><span class="lg-type">{e(TYPE_LABEL.get(c.get("type"), c.get("type","")))}</span>'
+            f'<li class="lg-item" data-text="{e(c.get("text",""))}">'
+            f'<span class="lg-type">{e(TYPE_LABEL.get(c.get("type"), c.get("type","")))}</span>'
             f'<span class="lg-text">{e(c.get("text",""))}</span>'
-            f'<span class="lg-how">→ {e(c.get("how",""))}</span></li>'
+            f'<span class="lg-cov">✓ 已收纳</span>'
+            f'<button class="lg-expand" type="button">方法 ▾</button>'
+            f'<div class="lg-how" hidden>{e(c.get("how",""))}</div></li>'
             for c in cyc.get("covered", []))
         cards.append(
             f'<article class="ledger-cycle"><div class="lg-head"><time class="release-date">{e(cyc.get("date",""))}</time>'
             f'<span class="lg-cl">{e(cyc.get("changelog",""))}</span></div><ul class="lg-list">{rows}</ul></article>')
-    cycles_html = "".join(cards) or '<p class="empty">暂无进化台账。</p>'
+    cycles_html = "".join(cards) or '<p class="empty">暂无已收纳的进化。</p>'
     return ('<section class="view" id="view-feedback">'
             '<h1 class="day-date">📋 反馈台账</h1>'
-            '<p class="intro">大家的反馈,以及每条在哪一轮自进化里被消化。反馈实时来自服务;台账由 ln-evolve 每轮维护。</p>'
-            '<section class="section"><h2 class="section-title">反馈现状 · 实时</h2>'
+            '<p class="intro">大家的反馈:右列排队等处理,左列已被某轮自进化收纳,每条标注提出人。台账由 ln-evolve 每轮维护。</p>'
+            '<div class="ledger-cols">'
+            '<section class="ledger-col" id="lgDone"><h2 class="section-title">✅ 已收纳 · 按进化轮</h2>'
+            f'{cycles_html}</section>'
+            '<section class="ledger-col" id="lgPending"><h2 class="section-title">⏳ 等待处理</h2>'
             '<div id="fbLedgerLive"><p class="empty">加载中…</p></div></section>'
-            '<section class="section"><h2 class="section-title">进化台账 · 哪一轮覆盖了什么</h2>'
-            f'{cycles_html}</section></section>')
+            '</div></section>')
 
 
 DASH_LABELS = [("correlation", "关联度"), ("volume", "数量"), ("analysis", "分析整合"),
