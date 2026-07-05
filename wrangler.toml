@@ -15,16 +15,15 @@ routes = [
 binding = "BUCKET"
 bucket_name = "loop-news"
 
-# 账号体系(SP1-Core):会话 KV + 用户/行为 D1。
-# id / database_id 为占位符,provision 时替换为真实值(见下方 TODO)。
+# 账号体系:会话 KV + 用户/行为 D1(资源已 provision,id 为真实值)。
 [[kv_namespaces]]
 binding = "SESSIONS"
-id = "77f13a6905314196900d9ad384eda824"  # TODO: 填真实 id(provision 时 npx wrangler kv namespace create SESSIONS 返回)
+id = "77f13a6905314196900d9ad384eda824"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "loop-news-db"
-database_id = "003d8b10-f1ee-42b8-acdf-294e08a8b94c"  # TODO: 填真实 id(provision 时 npx wrangler d1 create loop-news-db 返回)
+database_id = "003d8b10-f1ee-42b8-acdf-294e08a8b94c"
 
 [vars]
 SITE_ORIGIN = "https://news.xdzq.org"
