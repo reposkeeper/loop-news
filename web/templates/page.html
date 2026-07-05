@@ -129,6 +129,7 @@
     document.querySelectorAll(".view").forEach(function(v){var on=(v.id===targetId);v.classList.toggle("active",on);if(on)found=true;});
     if(!found){var first=document.querySelector(".view.day");if(first){first.classList.add("active");targetId=first.id;}}
     reportView(item?(targetId+"__"+item):targetId);
+    document.body.classList.toggle("wide-view",targetId==="view-feedback");   // 台账两列铺满全宽,其余视图保持阅读版式
     document.querySelectorAll(".nav-link").forEach(function(a){a.classList.toggle("current",a.getAttribute("data-target")===targetId);});
     if(item){var el=document.getElementById("item-"+item);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(function(){el.classList.remove("flash");},1600);}}
     else{window.scrollTo(0,0);}

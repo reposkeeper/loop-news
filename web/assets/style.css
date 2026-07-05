@@ -106,7 +106,11 @@ body.is-owner .nav-owner{display:block;}
 .act-drawer .a-act{font-weight:600;color:var(--ink);margin-right:6px;}
 .act-drawer .a-t{color:var(--ink-soft);}
 /* 反馈台账:两列(左=已收纳,右=等待处理);窄屏叠单列且待处理在上 */
-.ledger-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;align-items:start;}
+/* 台账视图铺满全宽:解除 .hwrap/.layout 1140px 与 .content 720px 的阅读版式限制(body.wide-view 由路由打标) */
+body.wide-view .hwrap{max-width:none;}
+body.wide-view .layout{max-width:none;}
+body.wide-view .content{max-width:none;}
+.ledger-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-items:start;}
 @media(max-width:900px){.ledger-cols{grid-template-columns:1fr;}#lgPending{order:-1;}}
 .ledger-cycle{padding:14px 0;border-bottom:1px solid var(--line-soft);}
 .ledger-cycle:last-child{border-bottom:none;}
