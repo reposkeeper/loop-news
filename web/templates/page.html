@@ -20,10 +20,12 @@
     <button class="menu-toggle" aria-label="切换菜单">☰</button>
     <a class="brand" href="#"><img class="brand-mark" src="favicon.svg" alt="" width="26" height="26">{{SITE_TITLE}}</a>
     <span class="subtitle">{{SITE_SUBTITLE}}</span>
-    <div class="theme-switch" role="group" aria-label="主题">
-      <button class="th" data-theme-set="auto" title="跟随系统">🌗</button>
-      <button class="th" data-theme-set="light" title="浅色">☀</button>
-      <button class="th" data-theme-set="dark" title="深色">🌙</button>
+    <div class="theme-switch">
+      <select class="theme-select" id="themeSelect" aria-label="主题">
+        <option value="auto">🌗 跟随系统</option>
+        <option value="light">☀ 浅色</option>
+        <option value="dark">🌙 深色</option>
+      </select>
     </div>
   </div>
 </header>
@@ -108,13 +110,13 @@
 <script>window.__FB={enabled:{{FEEDBACK_ENABLED}},api:"{{FEEDBACK_API}}",share:"{{SHARE_API}}",tags:{{FEEDBACK_TAGS}}};window.__LEDGER={{LEDGER_JSON}};</script>
 <script>
 (function(){
-  /* ---- 主题:三档切换(auto/light/dark)+ 持久化 + 账号同步 ---- */
+  /* ---- 主题:三档下拉(auto/light/dark)+ 持久化 + 账号同步 ---- */
   function applyTheme(t){document.documentElement.setAttribute("data-theme",t);
-    document.querySelectorAll(".theme-switch .th").forEach(function(b){b.setAttribute("aria-pressed", b.getAttribute("data-theme-set")===t ? "true":"false");});}
+    var s=document.getElementById("themeSelect");if(s&&s.value!==t)s.value=t;}
   function setTheme(t){try{localStorage.setItem("ln-theme",t);}catch(e){} applyTheme(t);
     if(API) fetch(API+"/me/theme",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({theme:t})}).catch(function(){});}
   function initTheme(){var t="auto";try{t=localStorage.getItem("ln-theme")||"auto";}catch(e){} applyTheme(t);
-    document.querySelectorAll(".theme-switch .th").forEach(function(b){b.addEventListener("click",function(){setTheme(b.getAttribute("data-theme-set"));});});}
+    var s=document.getElementById("themeSelect");if(s)s.addEventListener("change",function(){setTheme(s.value);});}
 
   /* ---- hash 路由:同页切换日期/线索 ---- */
   function showTarget(){
