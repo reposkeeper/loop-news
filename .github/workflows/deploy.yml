@@ -33,13 +33,13 @@ jobs:
             echo "LN_CI_SKIP=1" >> "$GITHUB_ENV"
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.LN_CI_SKIP != '1'
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         if: env.LN_CI_SKIP != '1'
         with:
-          node-version: 20
+          node-version: 24
 
       - name: 安装依赖(workers-og + 预热 wrangler)
         if: env.LN_CI_SKIP != '1'
