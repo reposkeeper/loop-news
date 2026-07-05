@@ -106,7 +106,11 @@ body.is-owner .nav-owner{display:block;}
 .act-drawer .a-act{font-weight:600;color:var(--ink);margin-right:6px;}
 .act-drawer .a-t{color:var(--ink-soft);}
 /* 反馈台账:两列(左=已收纳,右=等待处理);窄屏叠单列且待处理在上 */
-.ledger-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;align-items:start;}
+/* 台账视图铺满全宽:解除 .hwrap/.layout 1140px 与 .content 720px 的阅读版式限制(body.wide-view 由路由打标) */
+body.wide-view .hwrap{max-width:none;}
+body.wide-view .layout{max-width:none;}
+body.wide-view .content{max-width:none;}
+.ledger-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-items:start;}
 @media(max-width:900px){.ledger-cols{grid-template-columns:1fr;}#lgPending{order:-1;}}
 .ledger-cycle{padding:14px 0;border-bottom:1px solid var(--line-soft);}
 .ledger-cycle:last-child{border-bottom:none;}
@@ -121,8 +125,15 @@ body.is-owner .nav-owner{display:block;}
 .lg-how{flex-basis:100%;color:var(--muted);font-size:12.5px;}
 .lg-expand{display:none;flex:none;font-size:12px;color:var(--accent);background:none;border:1px solid var(--line);border-radius:5px;padding:1px 7px;cursor:pointer;}   /* 进化方法:仅 owner 可展开 */
 body.is-owner .lg-expand{display:inline-block;}
-.lg-live{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-soft);font-size:14px;}
-.lg-live .lg-text{flex:1;min-width:180px;}
+/* 待处理三行卡:①类型+反馈本体 ②关联新闻(可点) ③提出人+日期 */
+.lg-live{display:block;padding:11px 0;border-bottom:1px solid var(--line-soft);font-size:14px;}
+.lg-line1{display:flex;align-items:baseline;gap:8px;}
+.lg-line1 .lg-text{flex:1;min-width:0;line-height:1.55;}
+.lg-line2{margin:5px 0 0 2px;font-size:13px;line-height:1.5;}
+.lg-news{color:var(--muted);}
+a.lg-news{color:var(--accent);text-decoration:none;}
+a.lg-news:hover{text-decoration:underline;}
+.lg-line3{display:flex;align-items:center;gap:10px;margin-top:6px;}
 .lg-cov{flex:none;font-size:12px;font-weight:600;color:var(--accent);}
 /* 时间问候 */
 .greeting{font-family:var(--serif);font-size:15.5px;color:var(--soft);margin:0 0 20px;letter-spacing:.01em;}
