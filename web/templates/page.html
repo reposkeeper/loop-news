@@ -216,25 +216,45 @@
     }).catch(function(){box.innerHTML='<p class="empty">加载失败:反馈服务未连接?</p>';});
   }
 
-  /* ---- 反馈台账:实时反馈 + 覆盖状态(对照 window.__LEDGER)---- */
+  /* ---- 反馈台账:右列=待处理队列(实时);左列=已收纳,按 data-text 反查补提出人(对照 window.__LEDGER)---- */
   function loadFeedbackLedger(){
     var box=document.getElementById("fbLedgerLive"); if(!box)return;
     if(!FB.enabled||!API){box.innerHTML='<p class="empty">未配置反馈服务。</p>';return;}
-    var covered=[];(((window.__LEDGER||{}).cycles)||[]).forEach(function(cy){(cy.covered||[]).forEach(function(c){covered.push({text:c.text||"",date:cy.date});});});
-    function cov(t){t=t||"";for(var i=0;i<covered.length;i++){var x=covered[i].text;if(x&&t&&(t.indexOf(x)>-1||x.indexOf(t)>-1))return covered[i].date;}return null;}
+    var covered=[];(((window.__LEDGER||{}).cycles)||[]).forEach(function(cy){(cy.covered||[]).forEach(function(c){if(c.text)covered.push(c.text);});});
+    function isCov(t){t=t||"";for(var i=0;i<covered.length;i++){var x=covered[i];if(x&&t&&(t.indexOf(x)>-1||x.indexOf(t)>-1))return true;}return false;}
+    function tagsOf(it){var t=it.tags;if(typeof t==="string"){try{t=JSON.parse(t);}catch(e){t=[];}}return Array.isArray(t)?t:[];}
     box.innerHTML='<p class="empty">加载中…</p>';
     Promise.all([
-      fetch(API+"/requests").then(function(r){return r.json();}).catch(function(){return{items:[]};}),
-      fetch(API+"/feedback").then(function(r){return r.json();}).catch(function(){return{items:[]};})
+      fetch(API+"/requests",{credentials:"include"}).then(function(r){return r.json();}).catch(function(){return{items:[]};}),
+      fetch(API+"/feedback",{credentials:"include"}).then(function(r){return r.json();}).catch(function(){return{items:[]};})
     ]).then(function(res){
-      var reqs=((res[0]||{}).items||[]).map(function(it){return {kind:"请求",text:it.text||(it.tags||[]).join(" ")};});
       var LAB={up:"赞",down:"踩",adopt:"采用",ask:"提问"};
-      var fbs=((res[1]||{}).items||[]).map(function(it){return {kind:(LAB[it.action]||it.action),text:(it.text||(it.tags||[]).join(" "))+(it.title?(" · 「"+it.title+"」"):"")};});
-      var all=reqs.concat(fbs);
-      if(!all.length){box.innerHTML='<p class="empty">还没有反馈。点新闻底部的 👍/👎/✓,或右下「➕ 想看的话题」。</p>';return;}
-      box.innerHTML=all.map(function(x){var d=cov(x.text);var badge=d?'<span class="lg-cov">✓ 已覆盖 · '+esc(d)+'</span>':'<span class="lg-pending">待处理</span>';return '<div class="lg-live"><span class="lg-type">'+esc(x.kind)+'</span><span class="lg-text">'+esc(x.text||"(无文字)")+'</span>'+badge+'</div>';}).join("");
+      var items=[];
+      ((res[0]||{}).items||[]).forEach(function(it){var raw=it.text||tagsOf(it).join(" ");items.push({kind:"请求",raw:raw,disp:raw,user:it.user||"",ts:it.ts||""});});
+      ((res[1]||{}).items||[]).forEach(function(it){var raw=it.text||tagsOf(it).join(" ");items.push({kind:(LAB[it.action]||it.action),raw:raw,disp:raw+(it.title?(" · 「"+it.title+"」"):""),user:it.user||"",ts:it.ts||""});});
+      // 右列:未收纳的排队,新的在上
+      var pending=items.filter(function(x){return !isCov(x.raw);}).sort(function(a,b){return (b.ts||"").localeCompare(a.ts||"");});
+      box.innerHTML=pending.length?pending.map(function(x){
+        return '<div class="lg-live"><span class="lg-type">'+esc(x.kind)+'</span><span class="lg-text">'+esc(x.disp||"(无文字)")+'</span>'
+          +(x.user?'<span class="lg-user">'+esc(x.user)+'</span>':'')
+          +'<span class="lg-date">'+esc((x.ts||"").slice(0,10))+'</span></div>';
+      }).join(""):'<p class="empty">没有排队的反馈。点新闻底部的 👍/👎/✓,或右下「➕ 想看的话题」。</p>';
+      // 左列:提出人 =「covered.text ↔ 反馈原文」互含匹配;多人去重,最多列 3 个;匹配不到不标
+      document.querySelectorAll("#lgDone .lg-item[data-text]").forEach(function(li){
+        if(li.querySelector(".lg-user"))return;
+        var t=li.getAttribute("data-text")||""; if(!t)return;
+        var us=[];items.forEach(function(x){if(x.user&&x.raw&&(x.raw.indexOf(t)>-1||t.indexOf(x.raw)>-1)&&us.indexOf(x.user)<0)us.push(x.user);});
+        if(us.length){var s=document.createElement("span");s.className="lg-user";s.textContent=us.slice(0,3).join("、");li.insertBefore(s,li.querySelector(".lg-cov"));}
+      });
     }).catch(function(){box.innerHTML='<p class="empty">加载失败:反馈服务未连接?</p>';});
   }
+  /* 已收纳条目「方法 ▾」折叠:按钮仅 .is-owner 可见(CSS),点击再校验一次角色 */
+  document.addEventListener("click",function(ev){
+    var b=ev.target&&ev.target.closest?ev.target.closest(".lg-expand"):null; if(!b)return;
+    if(!document.body.classList.contains("is-owner"))return;
+    var how=b.parentElement.querySelector(".lg-how"); if(!how)return;
+    how.hidden=!how.hidden; b.textContent=how.hidden?"方法 ▾":"方法 ▴";
+  });
 
   /* ---- 专题更新红点(per-user,已读存 R2 reads/<uid>)---- */
   function loadReads(){

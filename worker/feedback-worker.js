@@ -99,15 +99,15 @@ export default {
       const who = await identify(req, env);
       if (!who) return json({ error: "unauthorized" }, 401);
       const onlyOwner = url.searchParams.get("role") === "owner";
-      // owner 可看全部或按 role;普通用户只能看自己
+      // 台账页全员互见,每行带提出人显示名(name,缺省邮箱 @ 前缀;完整邮箱不出接口);?role=owner 只看 owner 一组(供 ln-evolve)
+      const USER_COL = "COALESCE(NULLIF(u.name,''), substr(u.email,1,instr(u.email,'@')-1)) AS user";
       let rows;
       if (who.role === "owner" && onlyOwner) {
         rows = await env.DB.prepare(
-          "SELECT f.* FROM feedback f JOIN users u ON u.id=f.user_id WHERE u.role='owner' ORDER BY f.ts").all();
-      } else if (who.role === "owner") {
-        rows = await env.DB.prepare("SELECT * FROM feedback ORDER BY ts").all();
+          `SELECT f.*, ${USER_COL} FROM feedback f JOIN users u ON u.id=f.user_id WHERE u.role='owner' ORDER BY f.ts`).all();
       } else {
-        rows = await env.DB.prepare("SELECT * FROM feedback WHERE user_id=? ORDER BY ts").bind(who.user_id).all();
+        rows = await env.DB.prepare(
+          `SELECT f.*, ${USER_COL} FROM feedback f JOIN users u ON u.id=f.user_id ORDER BY f.ts`).all();
       }
       return json({ count: rows.results.length, items: rows.results });
     }
@@ -190,8 +190,9 @@ export default {
     if (p === "/requests" && req.method === "GET") {
       const who = await identify(req, env);
       if (!who) return json({ error: "unauthorized" }, 401);
-      if (who.role !== "owner") return json({ error: "owner only" }, 403);
-      const rows = await env.DB.prepare("SELECT * FROM requests ORDER BY ts DESC").all();
+      // 台账页全员互见(原 owner-only),带提出人显示名
+      const rows = await env.DB.prepare(
+        "SELECT r.*, COALESCE(NULLIF(u.name,''), substr(u.email,1,instr(u.email,'@')-1)) AS user FROM requests r JOIN users u ON u.id=r.user_id ORDER BY r.ts DESC").all();
       return json({ count: rows.results.length, items: rows.results });
     }
 
