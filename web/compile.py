@@ -482,84 +482,6 @@ def render_threads(threads):
             f'{"".join(blocks)}</section>')
 
 
-def _inline(s):
-    """行内 markdown:**粗体** 与 `代码`(先转义)。"""
-    out = e(s)
-    out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
-    out = re.sub(r"`(.+?)`", r"<code>\1</code>", out)
-    return out
-
-
-def _rel_headline(s):
-    """从 changelog 行提取简短要点(分享卡用):优先粗体小标题,否则取冒号前。"""
-    s = re.sub(r"^\s*(?:\d+\.|[-*])\s*", "", s.strip())
-    mb = re.search(r"\*\*(.+?)\*\*", s)
-    if mb:
-        return mb.group(1).strip()
-    s = re.split(r"[:：]", s, 1)[0]
-    return re.sub(r"[`*]", "", s).strip()
-
-
-def render_evolution(md):
-    """把 prompts/CHANGELOG.md 渲染成「更新日志 / Release Notes」视图——产品发布形态,与新闻刻意区分。"""
-    entries, cur = [], None
-    for ln in (md or "").splitlines():
-        if ln.startswith("## "):
-            if cur:
-                entries.append(cur)
-            cur = {"title": ln[3:].strip(), "body": []}
-        elif cur is not None:
-            cur["body"].append(ln)
-    if cur:
-        entries.append(cur)
-    if not entries:
-        return ('<section class="view" id="view-evolution"><div class="release-masthead">'
-                '<h1 class="release-h1">更新日志 · Release Notes</h1></div>'
-                '<p class="empty">暂无发布记录。</p></section>')
-    cards = []
-    for ent in entries:
-        m = re.match(r"^(\d{4}-\d{2}-\d{2})\s*·\s*(.+)$", ent["title"])
-        date, rest = (m.group(1), m.group(2)) if m else ("", ent["title"])
-        m2 = re.match(r"^(.*?)\s*[(（](.+?)[)）]\s*$", rest)
-        tag, sub = (m2.group(1).strip(), m2.group(2).strip()) if m2 else (rest.strip(), "")
-        rows = []
-        for b in ent["body"]:
-            s = b.rstrip()
-            if not s or s == "---":
-                continue
-            if re.match(r"^\s+\d+\.", s):
-                rows.append(f'<li class="rn-sub">{_inline(s.strip())}</li>')
-            elif s.startswith("- "):
-                rows.append(f'<li class="rn-item">{_inline(s[2:])}</li>')
-            else:
-                rows.append(f'<li class="rn-item">{_inline(s.strip())}</li>')
-        date_html = f'<time class="release-date">{e(date)}</time>' if date else ""
-        note_html = f'<p class="release-note">{e(sub)}</p>' if sub else ""
-        # 分享成现代产品发布卡:要点取数字子项(无则取顶层 - 项)的简短小标题
-        sitems = [_rel_headline(b) for b in ent["body"] if re.match(r"^\s+\d+\.", b.rstrip())]
-        if not sitems:
-            sitems = [_rel_headline(b) for b in ent["body"] if b.strip().startswith("- ")]
-        sitems = [x for x in sitems if x][:6]
-        share_btn = ""
-        if sitems:
-            share_btn = ('<div class="release-actions">'
-                         f'<button class="act share" data-kind="release" data-title="{e(sub or tag)}" '
-                         f'data-date="{e(date)}" data-badge="{e(tag)}" '
-                         f'data-items="{e(json.dumps(sitems, ensure_ascii=False))}">⤴ 分享卡片</button></div>')
-        cards.append(f'''<article class="release">
-  <div class="release-head"><span class="release-tag">{e(tag)}</span>{date_html}</div>
-  {note_html}
-  <ul class="release-body">{"".join(rows)}</ul>
-  {share_btn}
-</article>''')
-    return ('<section class="view" id="view-evolution">'
-            '<div class="release-masthead">'
-            '<h1 class="release-h1">更新日志 · Release Notes</h1>'
-            '<p class="release-lead">系统每轮自进化(ln-evolve)的产品式变更记录——改了什么、为什么、如何回滚。最新在上。</p>'
-            '</div>'
-            f'{"".join(cards)}</section>')
-
-
 def render_favorites():
     """「我的收藏」视图外壳;内容由前端按 token 从反馈服务拉取填充。"""
     return ('<section class="view" id="view-favorites">'
@@ -795,14 +717,8 @@ def main():
     analyses = {d: load_json(os.path.join(ANALYSIS_DIR, d + ".json"), {}) for d in dates}
     id_to_date = build_id_to_date()
     threads = (load_json(THREADS_PATH, {}) or {}).get("threads", [])
-    changelog_md = ""
-    cpath = os.path.join(OPS, "prompts", "CHANGELOG.md")
-    if os.path.exists(cpath):
-        with open(cpath, encoding="utf-8") as f:
-            changelog_md = f.read()
 
     threads_view = render_threads(threads)
-    evolution_view = render_evolution(changelog_md)
     favorites_view = render_favorites()
     ledger = load_json(os.path.join(OPS, "data", "feedback_ledger.json"), {}) or {}
     feedback_view = render_feedback(ledger)
@@ -826,7 +742,6 @@ def main():
         "{{PAGE_DESC}}": e(analyses[dates[0]].get("summary_zh", "").replace("==", "").replace("**", "")),
         "{{DATE_NAV}}": date_nav,
         "{{THREADS_VIEW}}": threads_view,
-        "{{EVOLUTION_VIEW}}": evolution_view,
         "{{FAVORITES_VIEW}}": favorites_view,
         "{{FEEDBACK_VIEW}}": feedback_view,
         "{{DASHBOARD_VIEW}}": dashboard_view,
