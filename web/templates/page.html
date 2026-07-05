@@ -230,14 +230,22 @@
     ]).then(function(res){
       var LAB={up:"赞",down:"踩",adopt:"采用",ask:"提问"};
       var items=[];
-      ((res[0]||{}).items||[]).forEach(function(it){var raw=it.text||tagsOf(it).join(" ");items.push({kind:"请求",raw:raw,disp:raw,user:it.user||"",ts:it.ts||""});});
-      ((res[1]||{}).items||[]).forEach(function(it){var raw=it.text||tagsOf(it).join(" ");items.push({kind:(LAB[it.action]||it.action),raw:raw,disp:raw+(it.title?(" · 「"+it.title+"」"):""),user:it.user||"",ts:it.ts||""});});
-      // 右列:未收纳的排队,新的在上
+      ((res[0]||{}).items||[]).forEach(function(it){var raw=it.text||tagsOf(it).join(" ");items.push({kind:"请求",raw:raw,user:it.user||"",ts:it.ts||""});});
+      ((res[1]||{}).items||[]).forEach(function(it){var raw=it.text||tagsOf(it).join(" ");items.push({kind:(LAB[it.action]||it.action),raw:raw,title:it.title||"",item:it.item_id||"",date:it.date||"",user:it.user||"",ts:it.ts||""});});
+      // 右列:未收纳的排队,新的在上。三行卡:①类型+反馈本体 ②关联新闻(能定位则可点跳原文) ③提出人+日期
       var pending=items.filter(function(x){return !isCov(x.raw);}).sort(function(a,b){return (b.ts||"").localeCompare(a.ts||"");});
       box.innerHTML=pending.length?pending.map(function(x){
-        return '<div class="lg-live"><span class="lg-type">'+esc(x.kind)+'</span><span class="lg-text">'+esc(x.disp||"(无文字)")+'</span>'
-          +(x.user?'<span class="lg-user">'+esc(x.user)+'</span>':'')
-          +'<span class="lg-date">'+esc((x.ts||"").slice(0,10))+'</span></div>';
+        var news="";
+        if(x.title){
+          var linkable=x.item&&x.date&&x.item!=="__global__";
+          news=linkable?'<a class="lg-news" href="#'+esc(x.date)+'__'+esc(x.item)+'">'+esc(x.title)+'</a>'
+                       :'<span class="lg-news">'+esc(x.title)+'</span>';
+        }
+        return '<div class="lg-live">'
+          +'<div class="lg-line1"><span class="lg-type">'+esc(x.kind)+'</span><span class="lg-text">'+esc(x.raw||"(无文字)")+'</span></div>'
+          +(news?'<div class="lg-line2">'+news+'</div>':'')
+          +'<div class="lg-line3">'+(x.user?'<span class="lg-user">'+esc(x.user)+'</span>':'')+'<span class="lg-date">'+esc((x.ts||"").slice(0,10))+'</span></div>'
+          +'</div>';
       }).join(""):'<p class="empty">没有排队的反馈。点新闻底部的 👍/👎/✓,或右下「➕ 想看的话题」。</p>';
       // 左列:提出人 =「covered.text ↔ 反馈原文」互含匹配;多人去重,最多列 3 个;匹配不到不标
       document.querySelectorAll("#lgDone .lg-item[data-text]").forEach(function(li){
