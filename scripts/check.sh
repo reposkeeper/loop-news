@@ -32,8 +32,8 @@ PY
 [ "$ok" = 1 ] && echo "  ✓ shell / python / fixture JSON 自洽"
 
 echo "▶ 3. 落地提醒(代码改动别只改了工作区没纳入提交)"
-UNSTAGED=$(git diff --name-only -- web server worker functions scripts tests .github CLAUDE.md CLOUDFLARE.md 2>/dev/null)
-UNTRACKED=$(git ls-files --others --exclude-standard -- web server worker functions scripts tests .github 2>/dev/null)
+UNSTAGED=$(git diff --name-only -- web worker functions scripts tests .github CLAUDE.md CLOUDFLARE.md 2>/dev/null)
+UNTRACKED=$(git ls-files --others --exclude-standard -- web worker functions scripts tests .github 2>/dev/null)
 if [ -n "$UNSTAGED$UNTRACKED" ]; then
   echo "  ⚠ 以下代码改动未纳入本次提交:"
   printf '%s\n%s\n' "$UNSTAGED" "$UNTRACKED" | grep . | sed 's/^/      /'

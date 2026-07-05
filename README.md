@@ -15,7 +15,7 @@ scripts/    deploy-cloudflare.sh 部署 / warm-share.py 分享图预热
             setup-auth.sh owner 引导 / check.sh 平台自检
 tests/      fixtures/ —— 冻结内容样例,仅供 compile 冒烟
 .github/    workflows/deploy.yml —— CI 出版(R2 快照 → compile → CF 全量部署)
-specs/ plans/  设计文档;CLOUDFLARE.md 托管细节
+CLOUDFLARE.md  托管细节(Cloudflare 资源与一次性设置)
 ```
 
 ## 两仓协作

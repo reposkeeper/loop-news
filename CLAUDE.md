@@ -17,7 +17,10 @@
 - 部署:`scripts/deploy-cloudflare.sh`(compile → Pages → R2 chips → D1 schema → Worker×2);`scripts/warm-share.py`(分享图预热);`scripts/setup-auth.sh`(一次性 owner 引导)
 - CI:`.github/workflows/deploy.yml`(secrets 未配置时绿色跳过)
 - 冒烟数据:`tests/fixtures/`(冻结的内容样例,仅供 compile 自检,**不是真实内容**,不要更新它来"改内容")
-- 托管细节:[CLOUDFLARE.md](CLOUDFLARE.md);历史设计文档:`specs/`、`plans/`
+- 托管细节:[CLOUDFLARE.md](CLOUDFLARE.md)(历史设计文档 `specs/`、`plans/` 已清理,需要时查 git 历史)
+
+## 开发工作流(强制)
+所有开发一律:**新开分支在 git worktree 里工作 → push → 提交 PR → 用户审核后合入 main**。不直接向 main 提交,不自行合并 PR(push main 会触发 CI 部署,main 即发布通道)。
 
 ## 自检与提交
 提交前 `bash scripts/check.sh`(pre-commit 已挂):fixtures 编译冒烟 + shell/python 语法 + 改动纳入提交提醒。新克隆启用钩子:`git config core.hooksPath .githooks`。
