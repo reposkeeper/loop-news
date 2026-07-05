@@ -326,21 +326,8 @@ mark.hl{background:linear-gradient(transparent 56%, rgba(232,198,110,.6) 56%);co
 .chart-svg{width:100%;height:auto;display:block;font-family:var(--sans);}
 .chart-cap{font-family:var(--sans);font-size:11px;color:var(--faint);margin-top:4px;}
 
-/* ── 更新日志 / Release Notes —— 刻意区别于新闻:无衬线 + 版本徽章 + 卡片面板 ── */
-.release-masthead{margin:0 0 26px;padding-bottom:16px;border-bottom:1px solid var(--line);}
-.release-h1{font-family:var(--sans);font-weight:800;font-size:30px;letter-spacing:-.015em;margin:0;}
-.release-lead{font-family:var(--sans);color:var(--muted);font-size:14px;line-height:1.6;margin:8px 0 0;max-width:58ch;}
-.release{background:var(--raised);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:16px 18px;margin:0 0 14px;}
-.release-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
-.release-tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;letter-spacing:.02em;color:#fff;background:var(--accent);padding:3px 11px;border-radius:6px;}
+/* 等宽日期字样(反馈台账轮次头部使用) */
 .release-date{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--muted);}
-.release-note{font-family:var(--sans);font-size:14.5px;color:var(--ink);font-weight:600;margin:10px 0 6px;}
-.release-body{list-style:none;margin:6px 0 0;padding:0;}
-.rn-item{font-family:var(--sans);font-size:14.5px;line-height:1.62;color:var(--ink-soft);margin:7px 0;padding-left:18px;position:relative;}
-.rn-item::before{content:"›";position:absolute;left:2px;top:-1px;color:var(--accent);font-weight:700;font-size:16px;}
-.rn-sub{font-family:var(--sans);font-size:13.5px;line-height:1.55;color:var(--muted);margin:3px 0 3px 22px;padding-left:12px;border-left:2px solid var(--line-soft);list-style:none;}
-.rn-item strong,.rn-sub strong,.release-note strong{color:var(--ink);font-weight:700;}
-.release-actions{margin-top:15px;padding-top:13px;border-top:1px solid var(--line-soft);}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;background:var(--line-soft);color:var(--accent);padding:1px 5px;border-radius:3px;}
 
 /* ── 浮动操作:想看的话题(所有访客)+ 全局反馈(owner 专属),右下堆叠 ── */
