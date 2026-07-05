@@ -6,13 +6,14 @@
  *   GET  /health     健康检查
  *   GET  /tags       常用反馈词(弹窗 chips)
  *   POST /feedback   写一条反馈(D1 feedback,按当前会话 user_id)
- *   GET  /feedback   列出反馈(普通用户只看自己;owner 看全部,?role=owner 只看 owner 一组,供 ln-evolve)
+ *   GET  /feedback   列出反馈(全员互见,带提出人显示名;?role=owner 只看 owner 一组,供 ln-evolve)
  *   POST /favorite   收藏/取消收藏(D1 favorites)
  *   GET  /favorites  我的收藏
  *   POST /follow     关注/取消关注(D1 follows)
  *   GET  /follows    全量关注聚合(owner-only,供采集管线)
+ *   GET  /follows/mine 我的关注(per-user)
  *   POST /request    提采集请求(D1 requests)
- *   GET  /requests   全量请求(owner-only)
+ *   GET  /requests   全量请求(全员互见,带提出人显示名)
  *   GET  /reads      我的已读状态
  *   POST /read       标记已读
  *   POST /activity   记一条浏览活动(view/open/share_link/share_image,D1 activity,按当前会话 user_id)
@@ -153,6 +154,13 @@ export default {
       ).bind(who.user_id, item_id, String(d.title || "").slice(0, 300), JSON.stringify(topics), JSON.stringify(entities), nowISO()).run();
       await logActivity(env, who.user_id, "follow", item_id);
       return json({ ok: true, on: true });
+    }
+    if (p === "/follows/mine" && req.method === "GET") {
+      const who = await identify(req, env);
+      if (!who) return json({ error: "unauthorized" }, 401);
+      const rows = await env.DB.prepare(
+        "SELECT item_id,title,topics,entities,ts FROM follows WHERE user_id=? ORDER BY ts DESC").bind(who.user_id).all();
+      return json({ count: rows.results.length, items: rows.results });
     }
     if (p === "/follows" && req.method === "GET") {
       const who = await identify(req, env);

@@ -491,6 +491,15 @@ def render_favorites():
             '</section>')
 
 
+def render_follows():
+    """「✓ 我的关注」视图外壳;内容由前端凭会话从反馈服务拉取填充(跳转链接由 JS 按 item_id 反查所在日视图)。"""
+    return ('<section class="view" id="view-follows">'
+            '<h1 class="day-date">✓ 我的关注</h1>'
+            '<p class="intro">你关注的新闻主题(各看各的),后续采集会持续跟进。点条目跳到原文位置;可在此取消关注。</p>'
+            '<div id="followList" class="fav-list"><p class="empty">加载中…</p></div>'
+            '</section>')
+
+
 TYPE_LABEL = {"request": "请求", "follow": "关注", "adopt": "采用", "ask": "提问", "up": "赞", "down": "踩", "metrics": "指标", "directive": "指令"}
 
 
@@ -726,6 +735,7 @@ def main():
 
     threads_view = render_threads(threads)
     favorites_view = render_favorites()
+    follows_view = render_follows()
     ledger = load_json(os.path.join(OPS, "data", "feedback_ledger.json"), {}) or {}
     feedback_view = render_feedback(ledger)
     scores = load_json(os.path.join(OPS, "state", "scores.json"), {}) or {}
@@ -749,6 +759,7 @@ def main():
         "{{DATE_NAV}}": date_nav,
         "{{THREADS_VIEW}}": threads_view,
         "{{FAVORITES_VIEW}}": favorites_view,
+        "{{FOLLOWS_VIEW}}": follows_view,
         "{{FEEDBACK_VIEW}}": feedback_view,
         "{{DASHBOARD_VIEW}}": dashboard_view,
         "{{LEDGER_JSON}}": json.dumps(ledger, ensure_ascii=False),

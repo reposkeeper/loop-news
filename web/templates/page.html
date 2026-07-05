@@ -33,6 +33,7 @@
     <nav>
       <a class="nav-link" data-target="view-threads" href="#threads">🧵 线索时间线</a>
       <a class="nav-link" data-target="view-favorites" href="#favorites">★ 我的收藏</a>
+      <a class="nav-link" data-target="view-follows" href="#follows">✓ 我的关注</a>
       {{DOSSIER_NAV}}
       <div class="nav-section">每日</div>
       {{DATE_NAV}}
@@ -49,6 +50,7 @@
     <p class="greeting" id="greeting"></p>
     {{THREADS_VIEW}}
     {{FAVORITES_VIEW}}
+    {{FOLLOWS_VIEW}}
     {{FEEDBACK_VIEW}}
     {{DASHBOARD_VIEW}}
     {{DOSSIER_VIEWS}}
@@ -121,6 +123,7 @@
     var targetId;
     if(date==="threads"||date==="") targetId="view-threads";
     else if(date==="favorites") targetId="view-favorites";
+    else if(date==="follows") targetId="view-follows";
     else if(date==="feedback") targetId="view-feedback";
     else if(date==="dashboard") targetId="view-dashboard";
     else if(date.indexOf("dossier-")===0) targetId=date;
@@ -134,6 +137,7 @@
     if(item){var el=document.getElementById("item-"+item);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(function(){el.classList.remove("flash");},1600);}}
     else{window.scrollTo(0,0);}
     if(targetId==="view-favorites") loadFavorites();
+    if(targetId==="view-follows") loadFollows();
     if(targetId==="view-feedback") loadFeedbackLedger();
     if(targetId.indexOf("dossier-")===0) markRead(targetId);
     document.getElementById("sidebar").classList.remove("open");
@@ -214,6 +218,24 @@
     fetch(API+"/favorites",{credentials:"include"}).then(function(r){return r.json();}).then(function(d){
       if(!d.items||!d.items.length){box.innerHTML='<p class="empty">还没有收藏。点新闻底部的「★ 收藏」即可加入。</p>';return;}
       box.innerHTML=d.items.map(function(it){var href="#"+(it.date||"")+"__"+it.item_id;return '<div class="fav-item"><a href="'+href+'"><span class="fav-date">'+esc(it.date||"")+'</span> '+esc(it.title||it.item_id)+'</a><button class="fav-remove" data-item="'+esc(it.item_id)+'">取消</button></div>';}).join("");
+    }).catch(function(){box.innerHTML='<p class="empty">加载失败:反馈服务未连接?</p>';});
+  }
+  /* ---- 我的关注(镜像收藏;follows 无 date 列,跳转链接按 item_id 反查所在日视图)---- */
+  function removeFollow(id){if(!API)return;fetch(API+"/follow",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({item_id:id,on:false})}).then(function(){loadFollows();});}
+  function loadFollows(){
+    var box=document.getElementById("followList"); if(!box)return;
+    if(!FB.enabled||!API){box.innerHTML='<p class="empty">需要登录后才能查看关注。</p>';return;}
+    box.innerHTML='<p class="empty">加载中…</p>';
+    fetch(API+"/follows/mine",{credentials:"include"}).then(function(r){return r.json();}).then(function(d){
+      if(!d.items||!d.items.length){box.innerHTML='<p class="empty">还没有关注。点新闻底部的「+ 关注」,后续采集会持续跟进该主题。</p>';return;}
+      box.innerHTML=d.items.map(function(it){
+        var el=document.getElementById("item-"+it.item_id),day=el?el.closest("section.view.day"):null,date=day?day.id.slice(4):"";
+        var chips=[];try{chips=(JSON.parse(it.topics||"[]")||[]).concat(JSON.parse(it.entities||"[]")||[]);}catch(_){chips=[];}
+        var chipHtml=chips.length?'<span class="fol-chips">'+chips.slice(0,6).map(function(c){return '<span class="fol-chip">'+esc(c)+'</span>';}).join("")+'</span>':"";
+        var inner='<span class="fav-date">'+esc((it.ts||"").slice(0,10))+'</span> '+esc(it.title||it.item_id);
+        var body=date?'<a href="#'+esc(date)+'__'+esc(it.item_id)+'">'+inner+'</a>':'<span class="fol-title">'+inner+'</span>';
+        return '<div class="fav-item">'+body+chipHtml+'<button class="fav-remove fol-remove" data-item="'+esc(it.item_id)+'">取消</button></div>';
+      }).join("");
     }).catch(function(){box.innerHTML='<p class="empty">加载失败:反馈服务未连接?</p>';});
   }
 
@@ -357,6 +379,7 @@
     if(e.target.closest("#shareCopy")){shareCopyFn();return;}
     if(e.target===shareModal){closeShare();return;}
     var act=e.target.closest(".act");if(act){toggleAct(act);return;}
+    var rf=e.target.closest(".fol-remove");if(rf){removeFollow(rf.dataset.item);return;}
     var rm=e.target.closest(".fav-remove");if(rm){removeFav(rm.dataset.item);return;}
     var fb=e.target.closest(".fb");if(fb){openModal(fb);return;}
     if(e.target.closest(".menu-toggle")){document.getElementById("sidebar").classList.toggle("open");return;}
