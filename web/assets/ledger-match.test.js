@@ -63,6 +63,25 @@ describe("结构化 ts 字段(ops 侧 ln-evolve 写入后的精确匹配)", () =
   });
 });
 
+describe("待处理去重(同人同新闻同理由只留一条)", () => {
+  const mk = (over) => ({ kind: "赞", item: "it-qwen", raw: "正是我想看的", user: "aoyin", ts: "2026-07-06T08:24:23Z", ...over });
+  it("生产场景回归:同一人同一新闻同一 tag 点三次 👍 → 只留最新一条", () => {
+    const out = LM.dedupePending([mk({ ts: "2026-07-06T08:24:23Z" }), mk({ ts: "2026-07-06T09:27:34Z" }), mk({ ts: "2026-07-06T10:07:22Z" })]);
+    expect(out.length).toBe(1);
+    expect(out[0].ts).toBe("2026-07-06T10:07:22Z");
+  });
+  it("不同人 / 不同新闻 / 不同理由 都不合并", () => {
+    const out = LM.dedupePending([mk(), mk({ user: "站长" }), mk({ item: "it-other" }), mk({ raw: "有洞察" }), mk({ kind: "踩" })]);
+    expect(out.length).toBe(5);
+  });
+  it("理由比较做空白归一化;结果按 ts 倒序", () => {
+    const out = LM.dedupePending([mk({ raw: "正是 我想看的", ts: "2026-07-06T01:00:00Z" }), mk({ ts: "2026-07-06T02:00:00Z" }), mk({ raw: "有洞察", ts: "2026-07-06T03:00:00Z" })]);
+    expect(out.length).toBe(2);
+    expect(out[0].raw).toBe("有洞察");
+    expect(out[1].ts).toBe("2026-07-06T02:00:00Z");
+  });
+});
+
 describe("时间锚解析", () => {
   it("标准格式/小写 t/无锚", () => {
     expect(LM.tsAnchor("… @2026-07-05T14:36:40Z")).toBe("2026-07-05T14:36:40");

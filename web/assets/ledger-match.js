@@ -50,6 +50,20 @@
     return { users: users, mine: mine };
   }
 
+  /* 待处理列表去重:同一个人对同一条新闻的同一种理由(kind+raw)只留最新一条。
+     写入层已幂等(worker /feedback POST upsert),这里兜住历史重复数据;返回按 ts 倒序。 */
+  function dedupePending(items) {
+    var sorted = (items || []).slice().sort(function (a, b) { return (b.ts || "").localeCompare(a.ts || ""); });
+    var seen = {}, out = [];
+    for (var i = 0; i < sorted.length; i++) {
+      var it = sorted[i];
+      var key = [it.kind || "", it.item || "", normTxt(it.raw), it.user || ""].join("|");
+      if (seen[key]) continue;
+      seen[key] = 1; out.push(it);
+    }
+    return out;
+  }
+
   return { MIN_CONTAIN: MIN_CONTAIN, normTxt: normTxt, tsAnchor: tsAnchor, tsKey: tsKey,
-           covers: covers, isCovered: isCovered, matchProposers: matchProposers };
+           covers: covers, isCovered: isCovered, matchProposers: matchProposers, dedupePending: dedupePending };
 });

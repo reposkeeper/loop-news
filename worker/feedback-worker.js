@@ -5,7 +5,7 @@
  * 端点(CORS 全开,任何设备/页面可调,per-user 端点需登录 cookie):
  *   GET  /health     健康检查
  *   GET  /tags       常用反馈词(弹窗 chips)
- *   POST /feedback   写一条反馈(D1 feedback,按当前会话 user_id)
+ *   POST /feedback   写一条反馈(D1 feedback,按当前会话 user_id;幂等——同人同新闻同理由只留一条,重复提交刷新 ts)
  *   GET  /feedback   列出反馈(全员互见,带提出人显示名;?role=owner 只看 owner 一组,供 ln-evolve)
  *   POST /favorite   收藏/取消收藏(D1 favorites)
  *   GET  /favorites  我的收藏
@@ -87,14 +87,23 @@ export default {
       let d;
       try { d = await req.json(); } catch (_) { return json({ error: "bad json" }, 400); }
       if (!ALLOWED.has(d.action)) return json({ error: "action must be up|down|adopt" }, 400);
-      await env.DB.prepare(
-        "INSERT INTO feedback (user_id,ts,action,item_id,date,title,tags,text) VALUES (?,?,?,?,?,?,?,?)"
-      ).bind(who.user_id, nowISO(), d.action, String(d.item_id || "").slice(0, 120),
-             String(d.date || "").slice(0, 20), String(d.title || "").slice(0, 300),
-             JSON.stringify((Array.isArray(d.tags) ? d.tags : []).slice(0, 8).map((t) => String(t).slice(0, 40))),
-             String(d.text || "").trim().slice(0, 2000)).run();
+      const item_id = String(d.item_id || "").slice(0, 120);
+      const tags = JSON.stringify((Array.isArray(d.tags) ? d.tags : []).slice(0, 8).map((t) => String(t).slice(0, 40)));
+      const text = String(d.text || "").trim().slice(0, 2000);
+      // 幂等:同一人对同一条新闻的同一种理由(action+tags+text)只留一条,重复提交只刷新时间
+      const dup = await env.DB.prepare(
+        "SELECT id FROM feedback WHERE user_id=? AND item_id=? AND action=? AND tags=? AND text=?"
+      ).bind(who.user_id, item_id, d.action, tags, text).first();
+      if (dup) {
+        await env.DB.prepare("UPDATE feedback SET ts=? WHERE id=?").bind(nowISO(), dup.id).run();
+      } else {
+        await env.DB.prepare(
+          "INSERT INTO feedback (user_id,ts,action,item_id,date,title,tags,text) VALUES (?,?,?,?,?,?,?,?)"
+        ).bind(who.user_id, nowISO(), d.action, item_id,
+               String(d.date || "").slice(0, 20), String(d.title || "").slice(0, 300), tags, text).run();
+      }
       await logActivity(env, who.user_id, "feedback", d.item_id, d.action);
-      return json({ ok: true });
+      return json({ ok: true, dedup: !!dup });
     }
 
     if (p === "/feedback" && req.method === "GET") {
