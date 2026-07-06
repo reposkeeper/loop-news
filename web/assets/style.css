@@ -125,6 +125,14 @@ body.wide-view .layout{max-width:none;}
 body.wide-view .content{max-width:none;}
 .ledger-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-items:start;}
 @media(max-width:900px){.ledger-cols{grid-template-columns:1fr;}#lgPending{order:-1;}}
+/* 台账工具行:「只看我提的」过滤(按 data-mine 隐藏他人条目;整轮没有我的则连轮次卡一起藏) */
+.lg-tools{margin:2px 0 18px;}
+.mine-toggle{font-family:var(--sans);font-size:12.5px;letter-spacing:.02em;color:var(--muted);background:none;border:1px solid var(--line);border-radius:999px;padding:5px 14px;cursor:pointer;transition:.15s;}
+.mine-toggle:hover{border-color:var(--accent);color:var(--accent);}
+.mine-toggle[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-wash);}
+#view-feedback.mine-only .lg-item:not([data-mine="1"]){display:none;}
+#view-feedback.mine-only .lg-live:not([data-mine="1"]){display:none;}
+#view-feedback.mine-only .ledger-cycle:not(:has(.lg-item[data-mine="1"])){display:none;}
 .ledger-cycle{padding:14px 0;border-bottom:1px solid var(--line-soft);}
 .ledger-cycle:last-child{border-bottom:none;}
 .lg-head{display:flex;align-items:baseline;gap:12px;margin-bottom:8px;flex-wrap:wrap;}
