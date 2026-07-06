@@ -23,7 +23,8 @@
 所有开发一律:**新开分支在 git worktree 里工作 → push → 提交 PR → 用户审核后合入 main**。不直接向 main 提交,不自行合并 PR(push main 会触发 CI 部署,main 即发布通道)。
 
 ## 自检与提交
-提交前 `bash scripts/check.sh`(pre-commit 已挂):fixtures 编译冒烟 + shell/python 语法 + 改动纳入提交提醒。新克隆启用钩子:`git config core.hooksPath .githooks`。
+提交前 `bash scripts/check.sh`(pre-commit 已挂):fixtures 编译冒烟 + shell/python 语法 + **vitest 单测**(worker/lib 与 `web/assets/ledger-match.js` 等关键逻辑;CI 出版前也强制跑,不过不发布)+ 改动纳入提交提醒。新克隆启用钩子:`git config core.hooksPath .githooks`。
+- **台账收纳判定/提出人匹配是关键逻辑**:一律改 `web/assets/ledger-match.js` 并同步补 `ledger-match.test.js` 回归用例,不要在 page.html 里另写匹配。
 
 ## 边界
 - 想改"抓什么/怎么分析/常用词"(`prompts/*`、`config/*.yaml`、`feedback_tags.json`)→ 去新闻仓,那是内容。
