@@ -543,11 +543,12 @@ def render_feedback(ledger):
 
 
 DASH_LABELS = [("correlation", "关联度"), ("volume", "数量"), ("analysis", "分析整合"),
-               ("breadth", "自进化广度"), ("source_quality", "信息源固化"), ("timeliness", "及时性")]
+               ("breadth", "自进化广度"), ("source_quality", "信息源固化"), ("timeliness", "及时性"),
+               ("hot_coverage", "热度覆盖度"), ("diffusion", "扩散分数")]
 
 
 def render_dashboard(scores, srcq):
-    """📊 自进化仪表盘(owner 专属):5 个系统分数 + 趋势 + 成分 + 来源分档。"""
+    """📊 自进化仪表盘(owner 专属):DASH_LABELS 各系统分数 + 趋势 + 成分 + 来源分档。"""
     hist = (scores or {}).get("history", [])
     if not hist:
         return ('<section class="view" id="view-dashboard"><h1 class="day-date">📊 自进化仪表盘</h1>'
@@ -564,11 +565,17 @@ def render_dashboard(scores, srcq):
         arr = "▲" if dv > 0 else "▼" if dv < 0 else "·"
         return f'<span class="dash-d {cls}">{arr} {"+" if dv >= 0 else ""}{dv}</span>'
 
-    cards = "".join(
-        f'<div class="dash-card"><div class="dash-lab">{lab}</div>'
-        f'<div class="dash-numrow"><span class="dash-num">{s.get(k, 0)}</span>{dtxt(k)}</div>'
-        f'<div class="dash-bar"><span style="width:{min(100, s.get(k, 0))}%"></span></div></div>'
-        for k, lab in DASH_LABELS)
+    def card(k, lab):
+        v = s.get(k)  # None/缺键 = 本轮未计入(score.py 不计入综合分),区别于 0 分
+        if v is None:
+            return (f'<div class="dash-card" title="本轮未计入"><div class="dash-lab">{lab}</div>'
+                    f'<div class="dash-numrow"><span class="dash-num">–</span>{dtxt(k)}</div>'
+                    f'<div class="dash-bar"><span style="width:0%"></span></div></div>')
+        return (f'<div class="dash-card"><div class="dash-lab">{lab}</div>'
+                f'<div class="dash-numrow"><span class="dash-num">{v}</span>{dtxt(k)}</div>'
+                f'<div class="dash-bar"><span style="width:{min(100, v)}%"></span></div></div>')
+
+    cards = "".join(card(k, lab) for k, lab in DASH_LABELS)
     comp = s.get("composite", 0)
     cd = d.get("composite")
     comp_d = "" if cd is None else f' <span class="{"sc-up" if cd >= 0 else "sc-down"}">{"+" if cd >= 0 else ""}{cd}</span>'
