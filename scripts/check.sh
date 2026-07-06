@@ -31,7 +31,18 @@ sys.exit(1 if errs else 0)
 PY
 [ "$ok" = 1 ] && echo "  ✓ shell / python / fixture JSON 自洽"
 
-echo "▶ 3. 落地提醒(代码改动别只改了工作区没纳入提交)"
+echo "▶ 3. JS 单测(worker/lib + 台账匹配器等关键逻辑;vitest)"
+if [ -d node_modules/vitest ]; then
+  if npx vitest run --silent >/tmp/ln_vitest.log 2>&1; then
+    echo "  ✓ vitest 通过($(grep -Eo '[0-9]+ passed' /tmp/ln_vitest.log | tail -1))"
+  else
+    echo "  ✗ vitest 失败:"; tail -20 /tmp/ln_vitest.log | sed 's/^/      /'; fail=1
+  fi
+else
+  echo "  ⚠ 未安装 node 依赖(npm ci),跳过 JS 单测——CI 出版前仍会强制跑"
+fi
+
+echo "▶ 4. 落地提醒(代码改动别只改了工作区没纳入提交)"
 UNSTAGED=$(git diff --name-only -- web worker functions scripts tests .github CLAUDE.md CLOUDFLARE.md 2>/dev/null)
 UNTRACKED=$(git ls-files --others --exclude-standard -- web worker functions scripts tests .github 2>/dev/null)
 if [ -n "$UNSTAGED$UNTRACKED" ]; then

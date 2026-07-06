@@ -48,6 +48,11 @@ jobs:
           npm ci
           npx --yes wrangler --version
 
+      # 出版闸:JS 单测(worker/lib + 台账匹配器等关键逻辑)不过则不发布
+      - name: JS 单测(出版闸)
+        if: env.LN_CI_SKIP != '1'
+        run: npx vitest run
+
       - name: 拉取内容快照(R2 handoff)
         if: env.LN_CI_SKIP != '1'
         run: |
