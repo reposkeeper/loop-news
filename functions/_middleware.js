@@ -10,20 +10,53 @@
 const LOGIN_HTML = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Loop News · 登录</title>
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('ln-theme')||'auto')}catch(e){}</script>
-<style>:root{color-scheme:light;--bg:#FAFAF8;--card:#FFFFFF;--ink:#17171A;--mut:#6B6B70;--ln:#E7E6E1;--on-ink:#FFFFFF;--hov:#1F5C57;--err:#B0413E;--ok:#1F5C57}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#17171A;--card:#202024;--ink:#ECEBE6;--mut:#9A9AA0;--ln:#33333A;--on-ink:#17171A;--hov:#5FB6AC;--err:#E0736F;--ok:#5FB98C}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#17171A;--card:#202024;--ink:#ECEBE6;--mut:#9A9AA0;--ln:#33333A;--on-ink:#17171A;--hov:#5FB6AC;--err:#E0736F;--ok:#5FB98C}}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-.box{width:90%;max-width:340px;text-align:center;padding:32px 26px;border:1px solid var(--ln);border-radius:12px;background:var(--card)}
-h1{font-size:20px;margin:0 0 4px}p{color:var(--mut);font-size:13.5px;margin:0 0 18px}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600&display=swap">
+<style>:root{color-scheme:light;--bg:#FAFAF8;--card:#FFFFFF;--ink:#17171A;--soft:#33333A;--mut:#6B6B70;--ln:#E7E6E1;--on-ink:#FFFFFF;--hov:#1F5C57;--err:#B0413E;--ok:#1F5C57;--fact:#2F6F4E;--infer:#9A6B16;--predict:#5B3FB0}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#17171A;--card:#202024;--ink:#ECEBE6;--soft:#C7C6C1;--mut:#9A9AA0;--ln:#33333A;--on-ink:#17171A;--hov:#5FB6AC;--err:#E0736F;--ok:#5FB98C;--fact:#5FB98C;--infer:#D0A24E;--predict:#A98BE6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#17171A;--card:#202024;--ink:#ECEBE6;--soft:#C7C6C1;--mut:#9A9AA0;--ln:#33333A;--on-ink:#17171A;--hov:#5FB6AC;--err:#E0736F;--ok:#5FB98C;--fact:#5FB98C;--infer:#D0A24E;--predict:#A98BE6}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.wrap{min-height:100vh;max-width:1140px;margin:0 auto;display:grid;grid-template-columns:1.2fr 400px;padding:0 24px}
+.intro{display:flex;flex-direction:column;justify-content:center;padding:64px 64px 64px 16px;border-right:1px solid var(--ln)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--mut);margin:0 0 20px}
+.headline{font-family:"Newsreader","Songti SC","Noto Serif SC",Georgia,"Times New Roman",serif;font-size:clamp(40px,5vw,64px);font-weight:600;line-height:1.1;letter-spacing:-.015em;margin:0}
+.stand{font-family:"Newsreader","Songti SC","Noto Serif SC",Georgia,serif;font-size:19px;line-height:1.68;color:var(--soft);border-top:1px solid var(--ink);margin:28px 0 0;padding-top:20px;max-width:42ch}
+.grades{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:26px;font-size:12.5px;letter-spacing:.1em;color:var(--mut)}
+.grades i{font-style:normal}
+.grades i::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.grades .gf::before{background:var(--fact)}.grades .gi::before{background:var(--infer)}.grades .gp::before{background:var(--predict)}
+.foot{margin-top:44px;font-size:12px;letter-spacing:.04em;color:var(--mut)}
+.panel{display:flex;align-items:center;justify-content:center;padding:48px 0 48px 56px}
+.box{width:100%;max-width:330px;text-align:center;padding:30px 26px;border:1px solid var(--ln);border-radius:12px;background:var(--card)}
+.box p{color:var(--mut);font-size:13.5px;margin:0 0 18px}
 input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;font-size:14px;margin-bottom:10px;background:var(--card);color:var(--ink)}
 button{width:100%;padding:10px;border:none;border-radius:8px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,opacity .15s}
 button:hover:not(:disabled){background:var(--hov)}button:disabled{opacity:.55;cursor:wait}
 button.link{background:none;color:var(--mut);font-weight:500;font-size:12.5px;padding:6px 0 0;margin-top:2px}
 button.link:hover:not(:disabled){background:none;color:var(--hov)}
 #regStep2:not([hidden]),#vReg:not([hidden]),#vLogin:not([hidden]){animation:fade .25s ease}@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-.msg{min-height:18px;color:var(--err);font-size:12.5px}.msg.ok{color:var(--ok)}</style></head>
-<body><div class="box"><h1>Loop News</h1><p id="sub">邮箱 + 密码登录</p>
+.msg{min-height:18px;color:var(--err);font-size:12.5px}.msg.ok{color:var(--ok)}
+@media(max-width:900px){
+  .wrap{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;padding:32px 18px}
+  .intro{border:none;padding:0;align-items:center;text-align:center;max-width:430px}
+  .headline{font-size:36px}
+  .stand{font-size:15.5px;line-height:1.62;margin-top:16px;padding-top:14px}
+  .grades{justify-content:center;margin-top:18px}
+  .foot{display:none}
+  .panel{padding:0;width:100%;max-width:430px}
+  .box{max-width:none}
+}</style></head>
+<body><div class="wrap">
+<section class="intro">
+  <p class="eyebrow">邀请制 · 每日出刊</p>
+  <h1 class="headline">Loop News</h1>
+  <p class="stand">事实新闻汇总:多语种采集、中文呈现、深层关联、每日进化。唯一的彩色,留给认知分级。</p>
+  <div class="grades"><i class="gf">事实</i><i class="gi">推断</i><i class="gp">预测</i></div>
+  <p class="foot">Loop News · 注册需受邀邮箱</p>
+</section>
+<main class="panel"><div class="box"><p id="sub">邮箱 + 密码登录</p>
 <input id="email" type="email" placeholder="你的邮箱" autofocus autocomplete="username">
 <div id="vLogin">
   <input id="pw" type="password" placeholder="密码" autocomplete="current-password">
@@ -39,7 +72,8 @@ button.link:hover:not(:disabled){background:none;color:var(--hov)}
   </div>
   <button class="link" id="toLogin">返回登录</button>
 </div>
-<div class="msg" id="msg"></div></div>
+<div class="msg" id="msg"></div></div></main>
+</div>
 <script>
 var API=%API%;function $(id){return document.getElementById(id)}
 var email=$('email'),pw=$('pw'),code=$('code'),newPw=$('newPw'),msg=$('msg');
