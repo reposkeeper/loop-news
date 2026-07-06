@@ -1,6 +1,7 @@
-import { getUserByEmail, setUserStatus, touchLastSeen, kvGetJSON, kvPutJSON, kvDel } from "./store.js";
+import { getUserByEmail, setUserStatus, setUserPassword, touchLastSeen, kvGetJSON, kvPutJSON, kvDel } from "./store.js";
 import { genCode, hashCode, constEq, checkRate } from "./otp.js";
-import { mintSession, verifySession, revokeSession, parseCookie, sessionCookie, uiCookie, clearCookie } from "./session.js";
+import { hashPassword, verifyPassword, passwordOk } from "./password.js";
+import { mintSession, verifySession, revokeSession, revokeAllForUser, parseCookie, sessionCookie, uiCookie, clearCookie } from "./session.js";
 import { sendCode } from "./email.js";
 import { logActivity } from "./activity.js";
 
@@ -20,6 +21,7 @@ export async function identify(req, env) {
   return await verifySession(env, tok);
 }
 
+/** 发验证码:仅注册(首次设密码)/ 重置密码时使用;仍限已被邀请的邮箱。 */
 export async function handleRequestCode(req, env) {
   let d; try { d = await req.json(); } catch { return J(env, { error: "bad json" }, 400); }
   const email = norm(d.email);
@@ -39,16 +41,22 @@ export async function handleRequestCode(req, env) {
   return J(env, { ok: true });
 }
 
-export async function handleVerify(req, env) {
+function sessionCookies(token, user) {
+  return [sessionCookie(token), uiCookie("lnrole", user.role), uiCookie("lnname", user.name || "")];
+}
+
+/** 注册 / 重置密码:验证码 + 新密码 → 写 password_hash,吊销旧会话,签发新会话。 */
+export async function handleRegister(req, env) {
   let d; try { d = await req.json(); } catch { return J(env, { error: "bad json" }, 400); }
   const email = norm(d.email);
   const code = String(d.code || "").trim();
+  const password = String(d.password || "");
+  if (!passwordOk(password)) return J(env, { error: "密码需 8~128 位" }, 400);
   const rec = await kvGetJSON(env, `otp:${email}`);
   if (!rec) return J(env, { error: "验证码已过期,请重发" }, 400);
   if (rec.attempts >= 5) { await kvDel(env, `otp:${email}`); return J(env, { error: "尝试过多,请重发" }, 400); }
   const salt = env.OTP_SALT || "ln";
-  const ok = constEq(rec.hash, await hashCode(code, email, salt));
-  if (!ok) {
+  if (!constEq(rec.hash, await hashCode(code, email, salt))) {
     rec.attempts += 1;
     await kvPutJSON(env, `otp:${email}`, rec, OTP_TTL);
     return J(env, { error: "验证码不正确" }, 400);
@@ -56,16 +64,32 @@ export async function handleVerify(req, env) {
   await kvDel(env, `otp:${email}`); // 一次性
   const user = await getUserByEmail(env, email);
   if (!user || user.status === "disabled") return J(env, { error: "该邮箱未被邀请" }, 403);
+  await setUserPassword(env, user.id, await hashPassword(password));
   if (user.status === "invited") await setUserStatus(env, user.id, "active");
+  await revokeAllForUser(env, user.id); // 设/重置密码后吊销全部旧会话
+  const token = await mintSession(env, user);
+  await touchLastSeen(env, user.id);
+  await logActivity(env, user.id, "register");
+  return J(env, { ok: true, user: { name: user.name, role: user.role, theme: user.theme } }, 200, sessionCookies(token, user));
+}
+
+/** 登录:邮箱 + 密码。未设密码的受邀账号返回 need_register 引导注册。 */
+export async function handleLogin(req, env) {
+  let d; try { d = await req.json(); } catch { return J(env, { error: "bad json" }, 400); }
+  const email = norm(d.email);
+  const password = String(d.password || "");
+  if (!emailOk(email) || !password) return J(env, { error: "邮箱或密码不正确" }, 400);
+  const ip = req.headers.get("CF-Connecting-IP") || "0";
+  if (!(await checkRate(env, `rl:pw:${email}`, 10, 600)).ok) return J(env, { error: "尝试过多,请 10 分钟后再试" }, 429);
+  if (!(await checkRate(env, `rl:pwip:${ip}`, 60, 3600)).ok) return J(env, { error: "请求过于频繁" }, 429);
+  const user = await getUserByEmail(env, email);
+  if (!user || user.status === "disabled") return J(env, { error: "邮箱或密码不正确" }, 403);
+  if (!user.password_hash) return J(env, { error: "该账号尚未设置密码,请先注册", need_register: true }, 403);
+  if (!(await verifyPassword(password, user.password_hash))) return J(env, { error: "邮箱或密码不正确" }, 403);
   const token = await mintSession(env, user);
   await touchLastSeen(env, user.id);
   await logActivity(env, user.id, "login");
-  const cookies = [
-    sessionCookie(token),
-    uiCookie("lnrole", user.role),
-    uiCookie("lnname", user.name || ""),
-  ];
-  return J(env, { ok: true, user: { name: user.name, role: user.role, theme: user.theme } }, 200, cookies);
+  return J(env, { ok: true, user: { name: user.name, role: user.role, theme: user.theme } }, 200, sessionCookies(token, user));
 }
 
 export async function handleLogout(req, env) {
