@@ -252,7 +252,7 @@
     if(!FB.enabled||!API){box.innerHTML='<p class="empty">未配置反馈服务。</p>';return;}
     var LM=window.LedgerMatch;
     if(!LM){box.innerHTML='<p class="empty">加载失败:ledger-match.js 未加载。</p>';return;}
-    var coveredList=[];(((window.__LEDGER||{}).cycles)||[]).forEach(function(cy){(cy.covered||[]).forEach(function(c){if(c.text)coveredList.push({text:c.text});});});
+    var coveredList=[];(((window.__LEDGER||{}).cycles)||[]).forEach(function(cy){(cy.covered||[]).forEach(function(c){if(c.text||c.ts)coveredList.push({text:c.text||"",ts:c.ts||""});});});
     function tagsOf(it){var t=it.tags;if(typeof t==="string"){try{t=JSON.parse(t);}catch(e){t=[];}}return Array.isArray(t)?t:[];}
     box.innerHTML='<p class="empty">加载中…</p>';
     Promise.all([
@@ -285,12 +285,12 @@
           +'<div class="lg-line3">'+(x.user?'<span class="lg-user">'+esc(x.user)+'</span>':'')+'<span class="lg-date">'+esc((x.ts||"").slice(0,10))+'</span></div>'
           +'</div>';
       }).join(""):'<p class="empty">没有排队的反馈。点新闻底部的 👍/👎/✓,或右下「➕ 想看的话题」。</p>';
-      // 左列:提出人。ledger 自带 data-user 直接采信;否则用 ledger-match 同一套判定反查(多人去重最多 3 个)
+      // 左列:提出人。ledger 自带 data-user 直接采信;否则用 ledger-match 同一套判定反查(data-ts 结构化锚优先;多人去重最多 3 个)
       document.querySelectorAll("#lgDone .lg-item[data-text]").forEach(function(li){
         var du=li.getAttribute("data-user")||"";
         if(du){if(ME&&du===ME)li.setAttribute("data-mine","1");return;}
-        var t=li.getAttribute("data-text"); if(!t)return;
-        var r=LM.matchProposers({text:t},pool);
+        var t=li.getAttribute("data-text"), dts=li.getAttribute("data-ts")||""; if(!t&&!dts)return;
+        var r=LM.matchProposers({text:t,ts:dts},pool);
         if(r.mine)li.setAttribute("data-mine","1");
         if(r.users.length&&!li.querySelector(".lg-user")){var s=document.createElement("span");s.className="lg-user";s.textContent=r.users.slice(0,3).join("、");li.insertBefore(s,li.querySelector(".lg-cov"));}
       });

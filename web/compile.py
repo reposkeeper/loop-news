@@ -504,10 +504,11 @@ TYPE_LABEL = {"request": "请求", "follow": "关注", "adopt": "采用", "ask":
 
 
 def _covered_row(c):
-    """左列一条已收纳:ledger 自带 user 就直接渲染提出人;否则留给前端按 data-text 匹配回填。"""
+    """左列一条已收纳:ledger 自带 user 就直接渲染提出人;否则留给前端按 data-text/data-ts 匹配回填
+    (ts = 被收纳反馈的原始时间戳,ledger-match.js 按秒级精确判定)。"""
     user = c.get("user", "")
     user_html = f'<span class="lg-user">{e(user)}</span>' if user else ""
-    return (f'<li class="lg-item" data-text="{e(c.get("text",""))}" data-user="{e(user)}">'
+    return (f'<li class="lg-item" data-text="{e(c.get("text",""))}" data-user="{e(user)}" data-ts="{e(c.get("ts",""))}">'
             f'<span class="lg-type">{e(TYPE_LABEL.get(c.get("type"), c.get("type","")))}</span>'
             f'<span class="lg-text">{e(c.get("text",""))}</span>'
             f'{user_html}'

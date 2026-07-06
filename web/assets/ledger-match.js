@@ -21,9 +21,9 @@
   }
   function tsKey(ts) { return (ts || "").slice(0, 19); }
 
-  /* cov: {text}(ledger covered 原文);item: {raw, ts, hasText} */
+  /* cov: {text, ts?}(ledger covered 条目;结构化 ts 字段优先于文本里的 @锚);item: {raw, ts, hasText} */
   function covers(cov, item) {
-    var anchor = tsAnchor(cov && cov.text);
+    var anchor = (cov && cov.ts) ? tsKey(cov.ts) : tsAnchor(cov && cov.text);
     if (anchor) return !!(item && item.ts) && tsKey(item.ts) === anchor;   // ① 带锚只认时间戳
     if (!item || !item.hasText) return false;                              // ② tag-only 不参与文本匹配
     var t = normTxt(item.raw), x = normTxt(cov && cov.text);

@@ -47,6 +47,22 @@ describe("有文字反馈的文本匹配", () => {
   });
 });
 
+describe("结构化 ts 字段(ops 侧 ln-evolve 写入后的精确匹配)", () => {
+  const cov = { text: "Ronacher harness 文 👍(正是我想看的)", ts: "2026-07-05T14:36:40Z" };
+  it("结构化 ts 锚定:只吞秒级一致那条,同 tag 其他条不吞", () => {
+    expect(LM.covers(cov, OWNER_UP)).toBe(true);
+    for (const up of AOYIN_UPS) expect(LM.covers(cov, up)).toBe(false);
+  });
+  it("结构化 ts 优先于文本 @锚", () => {
+    const both = { text: "旧文本里嵌了别的锚 @2020-01-01T00:00:00Z", ts: "2026-07-05T14:36:40Z" };
+    expect(LM.covers(both, OWNER_UP)).toBe(true);
+  });
+  it("有结构化 ts 时不再做文本匹配(即使文本全等)", () => {
+    const c = { text: "正是我想看的", ts: "2020-01-01T00:00:00Z" };
+    expect(LM.covers(c, { raw: "正是我想看的", ts: "2026-07-06T08:24:23Z", hasText: true })).toBe(false);
+  });
+});
+
 describe("时间锚解析", () => {
   it("标准格式/小写 t/无锚", () => {
     expect(LM.tsAnchor("… @2026-07-05T14:36:40Z")).toBe("2026-07-05T14:36:40");
