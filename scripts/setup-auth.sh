@@ -20,5 +20,6 @@ npx wrangler d1 execute loop-news-db --remote --command \
 
 echo "[setup-auth] 完成。别忘了(若尚未做):"
 echo "  - npx wrangler d1 create loop-news-db 与 npx wrangler kv namespace create SESSIONS 的真实 id 已填进 wrangler.toml(须先于本脚本完成,否则上面两步会失败)"
-echo "  - npx wrangler secret put RESEND_API_KEY(发验证码邮件)"
+echo "  - npx wrangler secret put RESEND_API_KEY(发注册/重置密码验证码邮件)"
 echo "  - Cloudflare 控制台把 KV 命名空间 SESSIONS 绑定到 Pages 项目(网站门禁 functions/_middleware.js 依赖它)"
+echo "  - owner 首次进站:登录页点「注册 / 忘记密码」→ 收验证码 → 设置密码,之后邮箱+密码登录"

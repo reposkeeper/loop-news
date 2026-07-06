@@ -8,9 +8,9 @@ export async function sendCode(env, email, code) {
       body: JSON.stringify({
         from,
         to: [email],
-        subject: "Loop News 登录验证码",
-        text: `你的登录验证码是 ${code},10 分钟内有效。若非本人操作请忽略。`,
-        html: `<p>你的 Loop News 登录验证码:</p><p style="font-size:26px;font-weight:700;letter-spacing:4px">${code}</p><p>10 分钟内有效。若非本人操作请忽略。</p>`,
+        subject: "Loop News 注册 / 重置密码验证码",
+        text: `你的注册 / 重置密码验证码是 ${code},10 分钟内有效。若非本人操作请忽略。`,
+        html: `<p>你的 Loop News 注册 / 重置密码验证码:</p><p style="font-size:26px;font-weight:700;letter-spacing:4px">${code}</p><p>10 分钟内有效。若非本人操作请忽略。</p>`,
       }),
     });
     if (!resp.ok) {

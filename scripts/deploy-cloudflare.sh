@@ -25,6 +25,9 @@ npx wrangler r2 object put "$R2_BUCKET/config/feedback_tags.json" --file "$OPS/c
 
 echo "[deploy] 4/6 应用 D1 schema(幂等;账号体系:用户/活动/反馈/收藏/关注/已读/请求)"
 npx wrangler d1 execute loop-news-db --remote --file worker/schema.sql
+# 迁移:老库 users 表补 password_hash 列(列已存在会报 duplicate column,忽略即幂等)
+npx wrangler d1 execute loop-news-db --remote --command \
+  "ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''" >/dev/null 2>&1 || true
 
 echo "[deploy] 5/6 部署 Worker(反馈 API + 账号体系 /auth /me)"
 npx wrangler deploy

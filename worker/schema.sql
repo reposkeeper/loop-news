@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL DEFAULT 'viewer',    -- owner|viewer
   status TEXT NOT NULL DEFAULT 'invited',  -- invited|active|disabled
   theme TEXT NOT NULL DEFAULT 'auto',       -- auto|light|dark
+  password_hash TEXT NOT NULL DEFAULT '',   -- pbkdf2$iter$salt$hash;空=尚未注册(未设密码)
   created_at TEXT NOT NULL,
   last_seen_at TEXT
 );

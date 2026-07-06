@@ -7,7 +7,7 @@ export function nowISO() {
 
 export async function getUserByEmail(env, email) {
   const r = await env.DB.prepare(
-    "SELECT id,email,name,role,status,theme,created_at,last_seen_at FROM users WHERE email=?"
+    "SELECT id,email,name,role,status,theme,password_hash,created_at,last_seen_at FROM users WHERE email=?"
   ).bind(email).first();
   return r || null;
 }
@@ -24,6 +24,9 @@ export async function insertUser(env, { email, name = "", role = "viewer", statu
 }
 export async function setUserStatus(env, id, status) {
   await env.DB.prepare("UPDATE users SET status=? WHERE id=?").bind(status, id).run();
+}
+export async function setUserPassword(env, id, password_hash) {
+  await env.DB.prepare("UPDATE users SET password_hash=? WHERE id=?").bind(password_hash, id).run();
 }
 export async function touchLastSeen(env, id) {
   await env.DB.prepare("UPDATE users SET last_seen_at=? WHERE id=?").bind(nowISO(), id).run();

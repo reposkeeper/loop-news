@@ -19,7 +19,7 @@
  *   POST /activity   记一条浏览活动(view/open/share_link/share_image,D1 activity,按当前会话 user_id)
  * 部署见 CLOUDFLARE.md。
  */
-import { handleRequestCode, handleVerify, handleLogout, handleMe, handleSetTheme, identify } from "./lib/auth.js";
+import { handleRequestCode, handleLogin, handleRegister, handleLogout, handleMe, handleSetTheme, identify } from "./lib/auth.js";
 import { logActivity } from "./lib/activity.js";
 import { nowISO } from "./lib/store.js";
 import { handleAdmin } from "./lib/admin.js";
@@ -53,8 +53,9 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(env) });
     if (p === "/health") return json({ ok: true });
 
-    if (p === "/auth/request-code" && req.method === "POST") return handleRequestCode(req, env);
-    if (p === "/auth/verify" && req.method === "POST") return handleVerify(req, env);
+    if (p === "/auth/request-code" && req.method === "POST") return handleRequestCode(req, env);  // 仅注册/重置密码时发码
+    if (p === "/auth/login" && req.method === "POST") return handleLogin(req, env);               // 邮箱 + 密码
+    if (p === "/auth/register" && req.method === "POST") return handleRegister(req, env);         // 验证码 + 设密码(兼作重置)
     if (p === "/auth/logout" && req.method === "POST") return handleLogout(req, env);
     if (p === "/me" && req.method === "GET") return handleMe(req, env);
     if (p === "/me/theme" && req.method === "POST") return handleSetTheme(req, env);

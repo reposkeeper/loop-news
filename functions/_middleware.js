@@ -1,9 +1,11 @@
 /**
  * Cloudflare Pages 中间件:session 登录门(替代旧的 token 分享门)。
- * - 读 cookie `lns`(登录 token)→ 转发给 API Worker 的 `/me` 校验(Worker 持有会话 KV;Pages 无需绑 KV)→ 200 才放行;否则返回两步登录页(邮箱→验证码),内容不下发。
- * - 会话由 API Worker(见 worker/feedback-worker.js 的 /auth/* + /me)在验证码校验通过后签发;/me 每次都重查用户状态,禁用/删除即刻在门口挡下。
+ * - 读 cookie `lns`(登录 token)→ 转发给 API Worker 的 `/me` 校验(Worker 持有会话 KV;Pages 无需绑 KV)→ 200 才放行;否则返回登录页,内容不下发。
+ * - 登录 = 邮箱 + 密码(/auth/login);首次使用或忘记密码走「注册 / 重置」:邮箱 → 验证码 → 设密码(/auth/request-code + /auth/register)。
+ *   验证码只在注册/重置时发;能否收到码仍受邀请制约束(D1 users 表)。
+ * - 会话由 API Worker(见 worker/feedback-worker.js 的 /auth/* + /me)签发;/me 每次都重查用户状态,禁用/删除即刻在门口挡下。
  * - 放行时追加非 httpOnly 的 cookie `lnrole=<role>`,供前端 JS 判断是否显示 owner 专属功能(如全局反馈按钮);
- *   `lnname` 由 API 的 /auth/verify 已经写过,会话失效时前端自会隐藏问候,这里不重复处理。
+ *   `lnname` 由 API 的 /auth/login·register 已经写过,会话失效时前端自会隐藏问候,这里不重复处理。
  */
 const LOGIN_HTML = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Loop News · 登录</title>
@@ -17,22 +19,58 @@ h1{font-size:20px;margin:0 0 4px}p{color:var(--mut);font-size:13.5px;margin:0 0 
 input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;font-size:14px;margin-bottom:10px;background:var(--card);color:var(--ink)}
 button{width:100%;padding:10px;border:none;border-radius:8px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,opacity .15s}
 button:hover:not(:disabled){background:var(--hov)}button:disabled{opacity:.55;cursor:wait}
-#s2:not([hidden]){animation:fade .25s ease}@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+button.link{background:none;color:var(--mut);font-weight:500;font-size:12.5px;padding:6px 0 0;margin-top:2px}
+button.link:hover:not(:disabled){background:none;color:var(--hov)}
+#regStep2:not([hidden]),#vReg:not([hidden]),#vLogin:not([hidden]){animation:fade .25s ease}@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .msg{min-height:18px;color:var(--err);font-size:12.5px}.msg.ok{color:var(--ok)}</style></head>
-<body><div class="box"><h1>Loop News</h1><p>邮箱验证码登录</p>
-<div id="s1"><input id="email" type="email" placeholder="你的邮箱" autofocus>
-<button id="send">发送验证码</button></div>
-<div id="s2" hidden><input id="code" inputmode="numeric" placeholder="6 位验证码">
-<button id="login">登录</button></div>
+<body><div class="box"><h1>Loop News</h1><p id="sub">邮箱 + 密码登录</p>
+<input id="email" type="email" placeholder="你的邮箱" autofocus autocomplete="username">
+<div id="vLogin">
+  <input id="pw" type="password" placeholder="密码" autocomplete="current-password">
+  <button id="loginBtn">登录</button>
+  <button class="link" id="toReg">注册 / 忘记密码</button>
+</div>
+<div id="vReg" hidden>
+  <button id="sendBtn">发送验证码</button>
+  <div id="regStep2" hidden>
+    <input id="code" inputmode="numeric" placeholder="6 位验证码" autocomplete="one-time-code">
+    <input id="newPw" type="password" placeholder="设置密码(8~128 位)" autocomplete="new-password">
+    <button id="regBtn">设置密码并登录</button>
+  </div>
+  <button class="link" id="toLogin">返回登录</button>
+</div>
 <div class="msg" id="msg"></div></div>
 <script>
-var API=%API%;var email=document.getElementById('email'),code=document.getElementById('code'),msg=document.getElementById('msg');
-var send=document.getElementById('send'),login=document.getElementById('login');
+var API=%API%;function $(id){return document.getElementById(id)}
+var email=$('email'),pw=$('pw'),code=$('code'),newPw=$('newPw'),msg=$('msg');
 function post(path,body){return fetch(API+path,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})})}
 function busy(btn,txt){btn.disabled=true;btn.dataset.txt=btn.textContent;btn.textContent=txt;msg.className='msg';msg.textContent=''}
 function idle(btn){btn.disabled=false;btn.textContent=btn.dataset.txt}
-send.onclick=function(){busy(send,'发送中…');post('/auth/request-code',{email:email.value.trim()}).then(function(x){idle(send);if(x.s!==200){msg.textContent=x.j.error||'失败';return}document.getElementById('s1').hidden=true;document.getElementById('s2').hidden=false;code.focus();if(x.j.dev_code){msg.className='msg ok';msg.textContent='dev 码:'+x.j.dev_code}},function(){idle(send);msg.textContent='网络异常,请重试'})};
-login.onclick=function(){busy(login,'登录中…');post('/auth/verify',{email:email.value.trim(),code:code.value.trim()}).then(function(x){if(x.s!==200){idle(login);msg.textContent=x.j.error||'失败';return}msg.className='msg ok';msg.textContent='登录成功,正在进入…';location.reload()},function(){idle(login);msg.textContent='网络异常,请重试'})};
+function show(view){$('vLogin').hidden=view!=='login';$('vReg').hidden=view!=='reg';
+  $('sub').textContent=view==='login'?'邮箱 + 密码登录':'注册 / 重置密码:先发验证码到邮箱';
+  if(view==='login'){$('regStep2').hidden=true}msg.className='msg';msg.textContent=''}
+$('toReg').onclick=function(){show('reg')};$('toLogin').onclick=function(){show('login')};
+$('loginBtn').onclick=function(){var b=$('loginBtn');busy(b,'登录中…');
+  post('/auth/login',{email:email.value.trim(),password:pw.value}).then(function(x){
+    if(x.s!==200){idle(b);msg.textContent=x.j.error||'失败';if(x.j.need_register){show('reg');msg.textContent=x.j.error}return}
+    msg.className='msg ok';msg.textContent='登录成功,正在进入…';location.reload()
+  },function(){idle(b);msg.textContent='网络异常,请重试'})};
+$('sendBtn').onclick=function(){var b=$('sendBtn');busy(b,'发送中…');
+  post('/auth/request-code',{email:email.value.trim()}).then(function(x){idle(b);
+    if(x.s!==200){msg.textContent=x.j.error||'失败';return}
+    $('regStep2').hidden=false;code.focus();
+    if(x.j.dev_code){msg.className='msg ok';msg.textContent='dev 码:'+x.j.dev_code}
+    else{msg.className='msg ok';msg.textContent='验证码已发送,10 分钟内有效'}
+  },function(){idle(b);msg.textContent='网络异常,请重试'})};
+$('regBtn').onclick=function(){var b=$('regBtn');busy(b,'提交中…');
+  post('/auth/register',{email:email.value.trim(),code:code.value.trim(),password:newPw.value}).then(function(x){
+    if(x.s!==200){idle(b);msg.textContent=x.j.error||'失败';return}
+    msg.className='msg ok';msg.textContent='密码已设置,正在进入…';location.reload()
+  },function(){idle(b);msg.textContent='网络异常,请重试'})};
+document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;
+  if(!$('vLogin').hidden){$('loginBtn').click()}
+  else if(!$('regStep2').hidden){$('regBtn').click()}
+  else{$('sendBtn').click()}});
 </script></body></html>`;
 
 export async function onRequest(context) {
