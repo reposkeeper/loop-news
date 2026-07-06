@@ -270,8 +270,8 @@
         var raw=(it.title||"")+" "+((it.topics||[]).join(" "))+" "+((it.entities||[]).join(" "));
         pool.push({raw:raw,hasText:true,user:it.user||"",mine:it.mine?1:0,ts:it.ts||""});
       });
-      // 右列:未收纳的排队,新的在上。三行卡:①类型+反馈本体 ②关联新闻(能定位则可点跳原文) ③提出人+日期
-      var pending=items.filter(function(x){return !LM.isCovered(coveredList,x);}).sort(function(a,b){return (b.ts||"").localeCompare(a.ts||"");});
+      // 右列:未收纳的排队,新的在上(同人同新闻同理由去重,只留最新)。三行卡:①类型+反馈本体 ②关联新闻(能定位则可点跳原文) ③提出人+日期
+      var pending=LM.dedupePending(items.filter(function(x){return !LM.isCovered(coveredList,x);}));
       box.innerHTML=pending.length?pending.map(function(x){
         var news="";
         if(x.title){
