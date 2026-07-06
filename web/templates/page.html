@@ -163,9 +163,11 @@
   var ACT={up:"👍 赞",down:"👎 踩",adopt:"✓ 采用",ask:"✍ 反馈",request:"➕ 想看的话题"}, tags=FB.tags||{}, picked, current=null;
   function ck(n){var m=document.cookie.match(new RegExp("(?:^|;\\s*)"+n+"=([^;]+)"));return m?decodeURIComponent(m[1]):"";}
   if(ck("lnrole")==="owner") document.body.classList.add("is-owner");
+  var ME="";   // 我的显示名(与 API 各接口的 user 列同一口径:name,缺省邮箱 @ 前缀);台账 data-user 判 mine 用
   if(API){fetch(API+"/me",{credentials:"include"}).then(function(r){return r.ok?r.json():null;}).then(function(u){
     if(!u)return;
     if(u.role==="owner") document.body.classList.add("is-owner");
+    ME=u.name||((u.email||"").split("@")[0]||"");
     var el=document.getElementById("greeting");
     if(el&&u.name){el.textContent="你好，"+u.name;el.style.display="";}
     try{ if(!localStorage.getItem("ln-theme") && u.theme){ localStorage.setItem("ln-theme",u.theme); applyTheme(u.theme);} }catch(e){}
@@ -241,22 +243,31 @@
     }).catch(function(){box.innerHTML='<p class="empty">加载失败:反馈服务未连接?</p>';});
   }
 
-  /* ---- 反馈台账:右列=待处理队列(实时);左列=已收纳,按 data-text 反查补提出人(对照 window.__LEDGER)---- */
+  /* ---- 反馈台账:右列=待处理队列(实时);左列=已收纳,按 data-text 反查补提出人(对照 window.__LEDGER)。
+          「只看我提的」按 data-mine 过滤两列(mine 由 API 按会话标注;左列经匹配/data-user 推得)---- */
+  function normTxt(s){return (s||"").replace(/\s+/g,"").toLowerCase();}
   function loadFeedbackLedger(){
     var box=document.getElementById("fbLedgerLive"); if(!box)return;
     if(!FB.enabled||!API){box.innerHTML='<p class="empty">未配置反馈服务。</p>';return;}
-    var covered=[];(((window.__LEDGER||{}).cycles)||[]).forEach(function(cy){(cy.covered||[]).forEach(function(c){if(c.text)covered.push(c.text);});});
-    function isCov(t){t=t||"";for(var i=0;i<covered.length;i++){var x=covered[i];if(x&&t&&(t.indexOf(x)>-1||x.indexOf(t)>-1))return true;}return false;}
+    var covered=[];(((window.__LEDGER||{}).cycles)||[]).forEach(function(cy){(cy.covered||[]).forEach(function(c){if(c.text)covered.push(normTxt(c.text));});});
+    function isCov(t){t=normTxt(t);for(var i=0;i<covered.length;i++){var x=covered[i];if(x&&t&&(t.indexOf(x)>-1||x.indexOf(t)>-1))return true;}return false;}
     function tagsOf(it){var t=it.tags;if(typeof t==="string"){try{t=JSON.parse(t);}catch(e){t=[];}}return Array.isArray(t)?t:[];}
     box.innerHTML='<p class="empty">加载中…</p>';
     Promise.all([
       fetch(API+"/requests",{credentials:"include"}).then(function(r){return r.json();}).catch(function(){return{items:[]};}),
-      fetch(API+"/feedback",{credentials:"include"}).then(function(r){return r.json();}).catch(function(){return{items:[]};})
+      fetch(API+"/feedback",{credentials:"include"}).then(function(r){return r.json();}).catch(function(){return{items:[]};}),
+      fetch(API+"/follows",{credentials:"include"}).then(function(r){return r.json();}).catch(function(){return{items:[]};})
     ]).then(function(res){
       var LAB={up:"赞",down:"踩",adopt:"采用",ask:"提问"};
       var items=[];
-      ((res[0]||{}).items||[]).forEach(function(it){var raw=it.text||tagsOf(it).join(" ");items.push({kind:"请求",raw:raw,user:it.user||"",ts:it.ts||""});});
-      ((res[1]||{}).items||[]).forEach(function(it){var raw=it.text||tagsOf(it).join(" ");items.push({kind:(LAB[it.action]||it.action),raw:raw,title:it.title||"",item:it.item_id||"",date:it.date||"",user:it.user||"",ts:it.ts||""});});
+      ((res[0]||{}).items||[]).forEach(function(it){var raw=it.text||tagsOf(it).join(" ");items.push({kind:"请求",raw:raw,user:it.user||"",mine:it.mine?1:0,ts:it.ts||""});});
+      ((res[1]||{}).items||[]).forEach(function(it){var raw=it.text||tagsOf(it).join(" ");items.push({kind:(LAB[it.action]||it.action),raw:raw,title:it.title||"",item:it.item_id||"",date:it.date||"",user:it.user||"",mine:it.mine?1:0,ts:it.ts||""});});
+      // 左列匹配池 = 请求 + 反馈 + 关注(关注不进右列排队,只供「关注」类已收纳条目反查提出人)
+      var pool=items.slice();
+      (((res[2]||{}).items)||[]).forEach(function(it){
+        var raw=(it.title||"")+" "+((it.topics||[]).join(" "))+" "+((it.entities||[]).join(" "));
+        pool.push({raw:raw,user:it.user||"",mine:it.mine?1:0});
+      });
       // 右列:未收纳的排队,新的在上。三行卡:①类型+反馈本体 ②关联新闻(能定位则可点跳原文) ③提出人+日期
       var pending=items.filter(function(x){return !isCov(x.raw);}).sort(function(a,b){return (b.ts||"").localeCompare(a.ts||"");});
       box.innerHTML=pending.length?pending.map(function(x){
@@ -266,20 +277,46 @@
           news=linkable?'<a class="lg-news" href="#'+esc(x.date)+'__'+esc(x.item)+'">'+esc(x.title)+'</a>'
                        :'<span class="lg-news">'+esc(x.title)+'</span>';
         }
-        return '<div class="lg-live">'
+        return '<div class="lg-live" data-mine="'+(x.mine?1:0)+'">'
           +'<div class="lg-line1"><span class="lg-type">'+esc(x.kind)+'</span><span class="lg-text">'+esc(x.raw||"(无文字)")+'</span></div>'
           +(news?'<div class="lg-line2">'+news+'</div>':'')
           +'<div class="lg-line3">'+(x.user?'<span class="lg-user">'+esc(x.user)+'</span>':'')+'<span class="lg-date">'+esc((x.ts||"").slice(0,10))+'</span></div>'
           +'</div>';
       }).join(""):'<p class="empty">没有排队的反馈。点新闻底部的 👍/👎/✓,或右下「➕ 想看的话题」。</p>';
-      // 左列:提出人 =「covered.text ↔ 反馈原文」互含匹配;多人去重,最多列 3 个;匹配不到不标
+      // 左列:提出人。ledger 自带 data-user 直接采信;否则「covered.text ↔ 原文」互含匹配(归一化空白),多人去重最多 3 个
       document.querySelectorAll("#lgDone .lg-item[data-text]").forEach(function(li){
-        if(li.querySelector(".lg-user"))return;
-        var t=li.getAttribute("data-text")||""; if(!t)return;
-        var us=[];items.forEach(function(x){if(x.user&&x.raw&&(x.raw.indexOf(t)>-1||t.indexOf(x.raw)>-1)&&us.indexOf(x.user)<0)us.push(x.user);});
-        if(us.length){var s=document.createElement("span");s.className="lg-user";s.textContent=us.slice(0,3).join("、");li.insertBefore(s,li.querySelector(".lg-cov"));}
+        var du=li.getAttribute("data-user")||"";
+        if(du){if(ME&&du===ME)li.setAttribute("data-mine","1");return;}
+        var t=normTxt(li.getAttribute("data-text")); if(!t)return;
+        var us=[],mine=false;
+        pool.forEach(function(x){var r=normTxt(x.raw);if(!r)return;
+          if(r.indexOf(t)>-1||t.indexOf(r)>-1){if(x.mine)mine=true;if(x.user&&us.indexOf(x.user)<0)us.push(x.user);}});
+        if(mine)li.setAttribute("data-mine","1");
+        if(us.length&&!li.querySelector(".lg-user")){var s=document.createElement("span");s.className="lg-user";s.textContent=us.slice(0,3).join("、");li.insertBefore(s,li.querySelector(".lg-cov"));}
       });
+      applyMineFilter();
     }).catch(function(){box.innerHTML='<p class="empty">加载失败:反馈服务未连接?</p>';});
+  }
+  /* 「只看我提的」:开关态进 localStorage;开着时 CSS 按 data-mine 隐藏他人条目,两列各配空态提示 */
+  var mineBtn=document.getElementById("mineToggle");
+  function applyMineFilter(){
+    var view=document.getElementById("view-feedback"); if(!view||!mineBtn)return;
+    var on=mineBtn.getAttribute("aria-pressed")==="true";
+    view.classList.toggle("mine-only",on);
+    var anyDone=view.querySelector("#lgDone .lg-item"),doneMine=view.querySelector('#lgDone .lg-item[data-mine="1"]');
+    var anyPend=view.querySelector("#lgPending .lg-live"),pendMine=view.querySelector('#lgPending .lg-live[data-mine="1"]');
+    var ed=document.getElementById("mineEmptyDone"),ep=document.getElementById("mineEmptyPending");
+    if(ed)ed.hidden=!(on&&anyDone&&!doneMine);
+    if(ep)ep.hidden=!(on&&anyPend&&!pendMine);
+  }
+  if(mineBtn){
+    try{if(localStorage.getItem("ln-ledger-mine")==="1")mineBtn.setAttribute("aria-pressed","true");}catch(e){}
+    mineBtn.addEventListener("click",function(){
+      var on=mineBtn.getAttribute("aria-pressed")!=="true";
+      mineBtn.setAttribute("aria-pressed",on?"true":"false");
+      try{localStorage.setItem("ln-ledger-mine",on?"1":"0");}catch(e){}
+      applyMineFilter();
+    });
   }
   /* 已收纳条目「方法 ▾」折叠:按钮仅 .is-owner 可见(CSS),点击再校验一次角色 */
   document.addEventListener("click",function(ev){

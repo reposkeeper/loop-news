@@ -10,7 +10,7 @@
  *   POST /favorite   收藏/取消收藏(D1 favorites)
  *   GET  /favorites  我的收藏
  *   POST /follow     关注/取消关注(D1 follows)
- *   GET  /follows    全量关注聚合(owner-only,供采集管线)
+ *   GET  /follows    全量关注 + 聚合(登录即可读,带提出人显示名与 mine;聚合字段供采集管线)
  *   GET  /follows/mine 我的关注(per-user)
  *   POST /request    提采集请求(D1 requests)
  *   GET  /requests   全量请求(全员互见,带提出人显示名)
@@ -111,7 +111,8 @@ export default {
         rows = await env.DB.prepare(
           `SELECT f.*, ${USER_COL} FROM feedback f JOIN users u ON u.id=f.user_id ORDER BY f.ts`).all();
       }
-      return json({ count: rows.results.length, items: rows.results });
+      const items = rows.results.map((r) => ({ ...r, mine: r.user_id === who.user_id ? 1 : 0 }));
+      return json({ count: items.length, items });
     }
 
     // ── 收藏(per-user;按会话 user_id 隔离)──
@@ -164,15 +165,16 @@ export default {
       return json({ count: rows.results.length, items: rows.results });
     }
     if (p === "/follows" && req.method === "GET") {
+      // 全员可读(台账「关注」条目全员互见,带提出人显示名);聚合字段照旧供 ln 采集管线(owner 会话)消费
       const who = await identify(req, env);
       if (!who) return json({ error: "unauthorized" }, 401);
-      if (who.role !== "owner") return json({ error: "owner only" }, 403);
-      const rows = await env.DB.prepare("SELECT * FROM follows").all();
+      const rows = await env.DB.prepare(
+        "SELECT fl.*, COALESCE(NULLIF(u.name,''), substr(u.email,1,instr(u.email,'@')-1)) AS user FROM follows fl JOIN users u ON u.id=fl.user_id").all();
       const items = rows.results.map((r) => {
         let topics = [], entities = [];
         try { topics = JSON.parse(r.topics || "[]"); } catch (_) {}
         try { entities = JSON.parse(r.entities || "[]"); } catch (_) {}
-        return { ...r, topics, entities };
+        return { ...r, topics, entities, mine: r.user_id === who.user_id ? 1 : 0 };
       });
       const topics = {}, ents = {};
       for (const it of items) {
@@ -202,7 +204,8 @@ export default {
       // 台账页全员互见(原 owner-only),带提出人显示名
       const rows = await env.DB.prepare(
         "SELECT r.*, COALESCE(NULLIF(u.name,''), substr(u.email,1,instr(u.email,'@')-1)) AS user FROM requests r JOIN users u ON u.id=r.user_id ORDER BY r.ts DESC").all();
-      return json({ count: rows.results.length, items: rows.results });
+      const items = rows.results.map((r) => ({ ...r, mine: r.user_id === who.user_id ? 1 : 0 }));
+      return json({ count: items.length, items });
     }
 
     // ── 已读状态(per-user;专题更新小红点)──

@@ -503,19 +503,26 @@ def render_follows():
 TYPE_LABEL = {"request": "请求", "follow": "关注", "adopt": "采用", "ask": "提问", "up": "赞", "down": "踩", "metrics": "指标", "directive": "指令"}
 
 
-def render_feedback(ledger):
-    """「📋 反馈台账」两列:左=已收纳(按进化轮;方法折叠,owner 才有展开入口),右=等待处理(前端拉服务填充)。
-    提出人由前端按「covered.text ↔ 反馈原文」匹配补齐(data-text 即匹配锚点)。"""
-    cards = []
-    for cyc in (ledger.get("cycles", []) if isinstance(ledger, dict) else []):
-        rows = "".join(
-            f'<li class="lg-item" data-text="{e(c.get("text",""))}">'
+def _covered_row(c):
+    """左列一条已收纳:ledger 自带 user 就直接渲染提出人;否则留给前端按 data-text 匹配回填。"""
+    user = c.get("user", "")
+    user_html = f'<span class="lg-user">{e(user)}</span>' if user else ""
+    return (f'<li class="lg-item" data-text="{e(c.get("text",""))}" data-user="{e(user)}">'
             f'<span class="lg-type">{e(TYPE_LABEL.get(c.get("type"), c.get("type","")))}</span>'
             f'<span class="lg-text">{e(c.get("text",""))}</span>'
+            f'{user_html}'
             f'<span class="lg-cov">✓ 已收纳</span>'
             f'<button class="lg-expand" type="button">方法 ▾</button>'
-            f'<div class="lg-how" hidden>{e(c.get("how",""))}</div></li>'
-            for c in cyc.get("covered", []))
+            f'<div class="lg-how" hidden>{e(c.get("how",""))}</div></li>')
+
+
+def render_feedback(ledger):
+    """「📋 反馈台账」两列:左=已收纳(按进化轮;方法折叠,owner 才有展开入口),右=等待处理(前端拉服务填充)。
+    提出人:ledger 条目自带 user 则直出;否则前端按「covered.text ↔ 反馈原文」匹配补齐(data-text 即匹配锚点)。
+    「只看我提的」开关由前端按 data-mine 过滤两列。"""
+    cards = []
+    for cyc in (ledger.get("cycles", []) if isinstance(ledger, dict) else []):
+        rows = "".join(_covered_row(c) for c in cyc.get("covered", []))
         cards.append(
             f'<article class="ledger-cycle"><div class="lg-head"><time class="release-date">{e(cyc.get("date",""))}</time>'
             f'<span class="lg-cl">{e(cyc.get("changelog",""))}</span></div><ul class="lg-list">{rows}</ul></article>')
@@ -523,11 +530,14 @@ def render_feedback(ledger):
     return ('<section class="view" id="view-feedback">'
             '<h1 class="day-date">📋 反馈台账</h1>'
             '<p class="intro">大家的反馈:右列排队等处理,左列已被某轮自进化收纳,每条标注提出人。台账由 ln-evolve 每轮维护。</p>'
+            '<div class="lg-tools"><button class="mine-toggle" id="mineToggle" type="button" aria-pressed="false">只看我提的</button></div>'
             '<div class="ledger-cols">'
             '<section class="ledger-col" id="lgDone"><h2 class="section-title">✅ 已收纳 · 按进化轮</h2>'
-            f'{cycles_html}</section>'
+            f'{cycles_html}'
+            '<p class="empty" id="mineEmptyDone" hidden>没有你提的已收纳条目。</p></section>'
             '<section class="ledger-col" id="lgPending"><h2 class="section-title">⏳ 等待处理</h2>'
-            '<div id="fbLedgerLive"><p class="empty">加载中…</p></div></section>'
+            '<div id="fbLedgerLive"><p class="empty">加载中…</p></div>'
+            '<p class="empty" id="mineEmptyPending" hidden>没有你排队中的反馈。</p></section>'
             '</div></section>')
 
 
