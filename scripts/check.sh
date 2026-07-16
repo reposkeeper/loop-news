@@ -10,7 +10,9 @@ TMP=$(mktemp -d)
 if LN_OPS_DIR="$PWD/tests/fixtures" LN_DOCS_DIR="$TMP" python3 web/compile.py >/tmp/ln_compile.log 2>&1; then
   if grep -q '{{' "$TMP/index.html" 2>/dev/null; then
     echo "  ✗ 编译输出残留未替换 token"; fail=1
-  elif ! grep -q 'id="ledger-day-2026-07-17"' "$TMP/index.html" || ! grep -q '下次会有什么不同' "$TMP/index.html"; then
+  elif ! grep -q 'id="ledger-day-2026-07-17"' "$TMP/index.html" \
+    || ! grep -q '下次会有什么不同' "$TMP/index.html" \
+    || ! grep -q 'class="ledger-answer-grid"' "$TMP/index.html"; then
     echo "  ✗ 每日进化台账未按 v2 日期页正确编译"; fail=1
   elif ! grep -q 'data-mode="news" href="#news">新闻</a>' "$TMP/index.html" \
     || ! grep -q 'data-mode="evolution" href="#evolution">进化</a>' "$TMP/index.html" \

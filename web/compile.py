@@ -561,9 +561,11 @@ def _ledger_change(c):
             f'<div class="ledger-change-meta"><span class="lg-type">{e(SOURCE_LABEL.get(source, source))}</span>'
             f'{user_html}<span class="ledger-kind">{e(meta)}</span></div>'
             f'<h2 class="ledger-question">{e(c.get("input", ""))}</h2>'
-            f'<div class="ledger-answer"><h3>怎么处理</h3><p>{e(c.get("action", ""))}</p></div>'
+            f'<div class="ledger-answer-grid">'
+            f'<div class="ledger-answer ledger-answer-action"><h3>怎么处理</h3><p>{e(c.get("action", ""))}</p></div>'
             f'<div class="ledger-answer"><h3>处理结果</h3><p>{e(c.get("result", ""))}</p></div>'
-            f'<div class="ledger-answer"><h3>下次会有什么不同</h3><p>{e(c.get("next", ""))}</p></div></article>')
+            f'<div class="ledger-answer"><h3>下次会有什么不同</h3><p>{e(c.get("next", ""))}</p></div>'
+            f'</div></article>')
 
 
 def render_feedback(ledger):
