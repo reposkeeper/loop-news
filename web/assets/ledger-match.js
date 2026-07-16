@@ -38,6 +38,25 @@
     return false;
   }
 
+  /* v2 days 是新权威记录;cycles/rounds 是历史兼容。统一提取反馈锚,供待处理队列与提出人匹配共用。 */
+  function coveredFromLedger(ledger) {
+    ledger = ledger || {};
+    var out = [];
+    (ledger.days || []).forEach(function (day) {
+      (day.changes || []).forEach(function (c) {
+        if (c.source === "feedback" && (c.input || c.ts)) out.push({ text: c.input || "", ts: c.ts || "" });
+      });
+    });
+    [ledger.cycles || [], ledger.rounds || []].forEach(function (group) {
+      group.forEach(function (cycle) {
+        (cycle.covered || []).forEach(function (c) {
+          if (c.text || c.ts) out.push({ text: c.text || "", ts: c.ts || "" });
+        });
+      });
+    });
+    return out;
+  }
+
   /* 左列反查:一条已收纳记录的提出人们(去重)+ 是否含我;与 covers 同一套判定,方向一致 */
   function matchProposers(cov, pool) {
     var users = [], mine = false;
@@ -65,5 +84,6 @@
   }
 
   return { MIN_CONTAIN: MIN_CONTAIN, normTxt: normTxt, tsAnchor: tsAnchor, tsKey: tsKey,
-           covers: covers, isCovered: isCovered, matchProposers: matchProposers, dedupePending: dedupePending };
+           covers: covers, isCovered: isCovered, coveredFromLedger: coveredFromLedger,
+           matchProposers: matchProposers, dedupePending: dedupePending };
 });

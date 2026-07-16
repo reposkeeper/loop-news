@@ -22,6 +22,7 @@ CLOUDFLARE.md  托管细节(Cloudflare 资源与一次性设置)
 1. 新闻仓每日产出内容(git 为唯一事实源),出版时 `handoff.sh` 把内容快照(带 commit SHA 的 manifest)上传 R2。
 2. 本仓部署:过渡期由新闻仓直接调本地脚本(`LN_OPS_DIR` 指内容根);CI secrets(`CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`)配好后,`repository_dispatch(news-updated)` 或 push main 自动走 `.github/workflows/deploy.yml`。
 3. 编译输出 `docs/` 是构建产物,不入库。
+4. 新闻仓 `data/feedback_ledger.json.days` 是每日进化台账;平台按日期渲染,把用户反馈和系统主动优化统一写成「问题、处理、结果、下次影响」,旧 `cycles/rounds` 继续兼容。
 
 ## 本地开发
 ```bash

@@ -63,6 +63,29 @@ describe("结构化 ts 字段(ops 侧 ln-evolve 写入后的精确匹配)", () =
   });
 });
 
+describe("每日台账 v2 与旧台账兼容", () => {
+  const ledger = {
+    days: [{ date: "2026-07-17", changes: [
+      { source: "feedback", type: "request", input: "想看更多企业 AI 应用", ts: "2026-07-17T01:02:03.456Z" },
+      { source: "news_run", type: "system", input: "重复来源降权" }
+    ] }],
+    cycles: [{ date: "2026-07-13", covered: [
+      { type: "up", text: "Claude Cowork 的真实使用数据值得持续收集", ts: "2026-07-13T05:30:04.513Z" }
+    ] }]
+  };
+  it("只把 v2 的用户反馈和旧 covered 放进匹配池,自动优化不冒充用户反馈", () => {
+    expect(LM.coveredFromLedger(ledger)).toEqual([
+      { text: "想看更多企业 AI 应用", ts: "2026-07-17T01:02:03.456Z" },
+      { text: "Claude Cowork 的真实使用数据值得持续收集", ts: "2026-07-13T05:30:04.513Z" }
+    ]);
+  });
+  it("v2 request 能按精确时间从待处理队列移除", () => {
+    const covered = LM.coveredFromLedger(ledger);
+    expect(LM.isCovered(covered, { raw: "同文案也不能越过时间锚", ts: "2026-07-17T01:02:03.999Z", hasText: true })).toBe(true);
+    expect(LM.isCovered(covered, { raw: "想看更多企业 AI 应用", ts: "2026-07-17T02:00:00Z", hasText: true })).toBe(false);
+  });
+});
+
 describe("待处理去重(同人同新闻同理由只留一条)", () => {
   const mk = (over) => ({ kind: "赞", item: "it-qwen", raw: "正是我想看的", user: "aoyin", ts: "2026-07-06T08:24:23Z", ...over });
   it("生产场景回归:同一人同一新闻同一 tag 点三次 👍 → 只留最新一条", () => {

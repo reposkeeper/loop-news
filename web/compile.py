@@ -500,46 +500,94 @@ def render_follows():
             '</section>')
 
 
-TYPE_LABEL = {"request": "请求", "follow": "关注", "adopt": "采用", "ask": "提问", "up": "赞", "down": "踩", "metrics": "指标", "directive": "指令"}
+TYPE_LABEL = {"request": "请求", "follow": "关注", "adopt": "采用", "ask": "提问", "up": "赞", "down": "踩",
+              "metrics": "运行检查", "directive": "直接建议", "system": "运行发现", "none": "当天记录"}
+SOURCE_LABEL = {"feedback": "用户提出", "news_run": "跑新闻时发现"}
 
 
-def _covered_row(c):
-    """左列一条已收纳:ledger 自带 user 就直接渲染提出人;否则留给前端按 data-text/data-ts 匹配回填
-    (ts = 被收纳反馈的原始时间戳,ledger-match.js 按秒级精确判定)。"""
+def _legacy_change(c):
+    """把 v1 covered 条目转成 v2 页面结构。旧数据原样保留,只补齐展示所需的朴素兜底文案。"""
+    typ = c.get("type", "")
+    source = "news_run" if typ in ("metrics", "system", "none") else "feedback"
+    action = c.get("how", "") or "当天检查后没有改动规则,只把情况记录下来。"
+    return {"source": source, "type": typ, "user": c.get("user", ""), "input": c.get("text", ""),
+            "action": action, "result": c.get("result", "") or "这项处理已经进入后续的新闻流程。",
+            "next": c.get("next", "") or "下一轮会继续按这项处理运行,再看实际效果。", "ts": c.get("ts", "")}
+
+
+def ledger_days(ledger):
+    """统一 v2 days 与 v1 cycles/rounds,按日期合并为一天一个页面。"""
+    if not isinstance(ledger, dict):
+        return []
+    merged = {}
+
+    def day_for(date):
+        if not date:
+            return None
+        return merged.setdefault(date, {"date": date, "focus": "当天的改进", "summary": "这一天留下了下面这些改进记录。",
+                                        "changes": [], "tomorrow": "后续继续观察这些调整是否有用。"})
+
+    for src in ledger.get("days", []) or []:
+        day = day_for(src.get("date", ""))
+        if not day:
+            continue
+        for field in ("focus", "summary", "tomorrow"):
+            if src.get(field):
+                day[field] = src[field]
+        day["changes"].extend(src.get("changes", []) or [])
+
+    for group in ("cycles", "rounds"):
+        for old in ledger.get(group, []) or []:
+            day = day_for(old.get("date", ""))
+            if not day:
+                continue
+            if day["focus"] == "当天的改进" and old.get("changelog"):
+                day["focus"] = old["changelog"]
+            day["changes"].extend(_legacy_change(c) for c in (old.get("covered", []) or []))
+            for note in old.get("self_driven", []) or []:
+                day["changes"].append({"source": "news_run", "type": "system", "input": "系统在跑新闻时发现可以做得更好",
+                                       "action": note, "result": "这项调整已经完成并进入后续流程。",
+                                       "next": "下一轮会按新办法运行,并继续看效果。"})
+    return [merged[d] for d in sorted(merged, reverse=True)]
+
+
+def _ledger_change(c):
+    source = c.get("source", "news_run")
     user = c.get("user", "")
     user_html = f'<span class="lg-user">{e(user)}</span>' if user else ""
-    return (f'<li class="lg-item" data-text="{e(c.get("text",""))}" data-user="{e(user)}" data-ts="{e(c.get("ts",""))}">'
-            f'<span class="lg-type">{e(TYPE_LABEL.get(c.get("type"), c.get("type","")))}</span>'
-            f'<span class="lg-text">{e(c.get("text",""))}</span>'
-            f'{user_html}'
-            f'<span class="lg-cov">✓ 已收纳</span>'
-            f'<button class="lg-expand" type="button">方法 ▾</button>'
-            f'<div class="lg-how" hidden>{e(c.get("how",""))}</div></li>')
+    meta = TYPE_LABEL.get(c.get("type"), c.get("type", ""))
+    return (f'<article class="ledger-change" data-source="{e(source)}" data-text="{e(c.get("input",""))}" '
+            f'data-user="{e(user)}" data-ts="{e(c.get("ts",""))}">'
+            f'<div class="ledger-change-meta"><span class="lg-type">{e(SOURCE_LABEL.get(source, source))}</span>'
+            f'{user_html}<span class="ledger-kind">{e(meta)}</span></div>'
+            f'<h2 class="ledger-question">{e(c.get("input", ""))}</h2>'
+            f'<div class="ledger-answer"><h3>怎么处理</h3><p>{e(c.get("action", ""))}</p></div>'
+            f'<div class="ledger-answer"><h3>处理结果</h3><p>{e(c.get("result", ""))}</p></div>'
+            f'<div class="ledger-answer"><h3>下次会有什么不同</h3><p>{e(c.get("next", ""))}</p></div></article>')
 
 
 def render_feedback(ledger):
-    """「📋 反馈台账」两列:左=已收纳(按进化轮;方法折叠,owner 才有展开入口),右=等待处理(前端拉服务填充)。
-    提出人:ledger 条目自带 user 则直出;否则前端按「covered.text ↔ 反馈原文」匹配补齐(data-text 即匹配锚点)。
-    「只看我提的」开关由前端按 data-mine 过滤两列。"""
-    cards = []
-    for cyc in (ledger.get("cycles", []) if isinstance(ledger, dict) else []):
-        rows = "".join(_covered_row(c) for c in cyc.get("covered", []))
-        cards.append(
-            f'<article class="ledger-cycle"><div class="lg-head"><time class="release-date">{e(cyc.get("date",""))}</time>'
-            f'<span class="lg-cl">{e(cyc.get("changelog",""))}</span></div><ul class="lg-list">{rows}</ul></article>')
-    cycles_html = "".join(cards) or '<p class="empty">暂无已收纳的进化。</p>'
+    """「📋 进化台账」按日期浏览,每一天像一页新闻;处理过程对所有登录用户可见。"""
+    days = ledger_days(ledger)
+    nav = "".join(f'<a class="ledger-date-link" data-ledger-date="{e(day["date"])}" href="#feedback/{e(day["date"])}">{e(day["date"])}</a>' for day in days)
+    pages = []
+    for day in days:
+        changes = "".join(_ledger_change(c) for c in day.get("changes", [])) or '<p class="empty">这一天没有为了显得进步而硬改规则。</p>'
+        pages.append(f'<article class="ledger-day" id="ledger-day-{e(day["date"])}" data-ledger-date="{e(day["date"])}">'
+                     f'<h1 class="day-date">{e(day["date"])}</h1><p class="ledger-focus">今天重点:{e(day.get("focus", ""))}</p>'
+                     f'<p class="intro">{e(day.get("summary", ""))}</p><div class="ledger-changes">{changes}</div>'
+                     f'<section class="ledger-tomorrow"><h2 class="section-title">明天接着做什么</h2><p>{e(day.get("tomorrow", ""))}</p></section></article>')
+    pages_html = "".join(pages) or '<p class="empty">还没有每日进化记录。</p>'
     return ('<section class="view" id="view-feedback">'
-            '<h1 class="day-date">📋 反馈台账</h1>'
-            '<p class="intro">大家的反馈:右列排队等处理,左列已被某轮自进化收纳,每条标注提出人。台账由 ln-evolve 每轮维护。</p>'
+            '<h1 class="day-date">📋 进化台账</h1>'
+            '<p class="intro">这里不讲系统黑话,只按天说明:谁提出了什么、我们怎么处理、结果怎样、下次会有什么不同。系统自己发现并修好的问题也会写在这里。</p>'
             '<div class="lg-tools"><button class="mine-toggle" id="mineToggle" type="button" aria-pressed="false">只看我提的</button></div>'
-            '<div class="ledger-cols">'
-            '<section class="ledger-col" id="lgDone"><h2 class="section-title">✅ 已收纳 · 按进化轮</h2>'
-            f'{cycles_html}'
-            '<p class="empty" id="mineEmptyDone" hidden>没有你提的已收纳条目。</p></section>'
-            '<section class="ledger-col" id="lgPending"><h2 class="section-title">⏳ 等待处理</h2>'
+            f'<nav class="ledger-date-nav" aria-label="进化台账日期">{nav}</nav>'
+            f'<section id="lgDone">{pages_html}<p class="empty" id="mineEmptyDone" hidden>这一天没有你提出的改进。</p></section>'
+            '<section class="ledger-pending" id="lgPending"><h2 class="section-title">还在排队</h2>'
+            '<p class="ledger-pending-note">这些意见还没有完成处理。处理完成后会进入对应日期的页面。</p>'
             '<div id="fbLedgerLive"><p class="empty">加载中…</p></div>'
-            '<p class="empty" id="mineEmptyPending" hidden>没有你排队中的反馈。</p></section>'
-            '</div></section>')
+            '<p class="empty" id="mineEmptyPending" hidden>没有你排队中的反馈。</p></section></section>')
 
 
 DASH_LABELS = [("correlation", "关联度"), ("volume", "数量"), ("analysis", "分析整合"),

@@ -8,7 +8,13 @@ fail=0
 echo "▶ 1. 编译冒烟(tests/fixtures 冻结样例;真实内容在 loop-news-ops)"
 TMP=$(mktemp -d)
 if LN_OPS_DIR="$PWD/tests/fixtures" LN_DOCS_DIR="$TMP" python3 web/compile.py >/tmp/ln_compile.log 2>&1; then
-  if grep -q '{{' "$TMP/index.html" 2>/dev/null; then echo "  ✗ 编译输出残留未替换 token"; fail=1; else echo "  ✓ compile 通过、无残留 token"; fi
+  if grep -q '{{' "$TMP/index.html" 2>/dev/null; then
+    echo "  ✗ 编译输出残留未替换 token"; fail=1
+  elif ! grep -q 'id="ledger-day-2026-07-17"' "$TMP/index.html" || ! grep -q '下次会有什么不同' "$TMP/index.html"; then
+    echo "  ✗ 每日进化台账未按 v2 日期页正确编译"; fail=1
+  else
+    echo "  ✓ compile 通过、无残留 token;每日进化台账 v2 已渲染"
+  fi
 else
   echo "  ✗ web/compile.py 失败:$(tail -1 /tmp/ln_compile.log)"; fail=1
 fi
