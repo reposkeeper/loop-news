@@ -118,34 +118,36 @@ body.is-owner .nav-owner{display:block;}
 .act-drawer .a-ts{color:var(--muted);margin-right:6px;}
 .act-drawer .a-act{font-weight:600;color:var(--ink);margin-right:6px;}
 .act-drawer .a-t{color:var(--ink-soft);}
-/* 反馈台账:两列(左=已收纳,右=等待处理);窄屏叠单列且待处理在上 */
-/* 台账视图铺满全宽:解除 .hwrap/.layout 1140px 与 .content 720px 的阅读版式限制(body.wide-view 由路由打标) */
-body.wide-view .hwrap{max-width:none;}
-body.wide-view .layout{max-width:none;}
-body.wide-view .content{max-width:none;}
-.ledger-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-items:start;}
-@media(max-width:900px){.ledger-cols{grid-template-columns:1fr;}#lgPending{order:-1;}}
-/* 台账工具行:「只看我提的」过滤(按 data-mine 隐藏他人条目;整轮没有我的则连轮次卡一起藏) */
+/* 进化台账:和每日新闻一样按日期阅读,处理过程对所有登录用户展开 */
 .lg-tools{margin:2px 0 18px;}
 .mine-toggle{font-family:var(--sans);font-size:12.5px;letter-spacing:.02em;color:var(--muted);background:none;border:1px solid var(--line);border-radius:999px;padding:5px 14px;cursor:pointer;transition:.15s;}
 .mine-toggle:hover{border-color:var(--accent);color:var(--accent);}
 .mine-toggle[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-wash);}
-#view-feedback.mine-only .lg-item:not([data-mine="1"]){display:none;}
+#view-feedback.mine-only .ledger-change:not([data-mine="1"]){display:none;}
 #view-feedback.mine-only .lg-live:not([data-mine="1"]){display:none;}
-#view-feedback.mine-only .ledger-cycle:not(:has(.lg-item[data-mine="1"])){display:none;}
-.ledger-cycle{padding:14px 0;border-bottom:1px solid var(--line-soft);}
-.ledger-cycle:last-child{border-bottom:none;}
-.lg-head{display:flex;align-items:baseline;gap:12px;margin-bottom:8px;flex-wrap:wrap;}
-.lg-cl{font-weight:600;color:var(--ink);font-size:14px;}
-.lg-list{list-style:none;margin:0;padding:0;}
-.lg-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;padding:6px 0;font-size:14px;line-height:1.6;}
+.ledger-date-nav{display:flex;gap:8px;overflow-x:auto;margin:8px 0 28px;padding-bottom:8px;border-bottom:1px solid var(--line-soft);scrollbar-width:thin;}
+.ledger-date-link{flex:none;color:var(--muted);font-size:12.5px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;}
+.ledger-date-link:hover,.ledger-date-link.current{color:var(--accent);border-color:var(--accent);background:var(--accent-wash);}
+.ledger-day{display:none;}
+.ledger-day.active{display:block;}
+.ledger-focus{font-family:var(--serif);font-size:19px;line-height:1.55;color:var(--ink);margin:-6px 0 10px;}
+.ledger-changes{margin-top:24px;}
+.ledger-change{padding:24px 0;border-top:1px solid var(--line-soft);}
+.ledger-change:first-child{border-top:0;padding-top:4px;}
+.ledger-change-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
 .lg-type{flex:none;font-size:11px;font-weight:700;color:var(--on-ink);background:var(--muted);border-radius:5px;padding:2px 8px;}
-.lg-text{color:var(--ink);}
 .lg-user{flex:none;font-size:12px;color:var(--muted);background:var(--line-soft);border-radius:5px;padding:1px 7px;}
+.ledger-kind{font-size:12px;color:var(--faint);}
+.ledger-question{font-family:var(--serif);font-size:21px;line-height:1.45;color:var(--ink);margin:0 0 16px;}
+.ledger-answer{display:grid;grid-template-columns:118px 1fr;gap:16px;margin:10px 0;align-items:start;}
+.ledger-answer h3{font-size:12px;line-height:1.65;color:var(--muted);margin:0;font-weight:600;}
+.ledger-answer p{font-size:14.5px;line-height:1.75;color:var(--ink-soft);margin:0;}
+.ledger-tomorrow{margin:28px 0 8px;padding:18px 20px;background:var(--surface);border:1px solid var(--line-soft);border-radius:8px;}
+.ledger-tomorrow .section-title{margin-top:0;}
+.ledger-tomorrow p{margin:0;color:var(--ink-soft);line-height:1.75;}
+.ledger-pending{margin-top:40px;padding-top:24px;border-top:1px solid var(--line);}
+.ledger-pending-note{color:var(--muted);font-size:13.5px;margin:-8px 0 8px;}
 .lg-date{flex:none;font-size:12px;color:var(--faint);}
-.lg-how{flex-basis:100%;color:var(--muted);font-size:12.5px;}
-.lg-expand{display:none;flex:none;font-size:12px;color:var(--accent);background:none;border:1px solid var(--line);border-radius:5px;padding:1px 7px;cursor:pointer;}   /* 进化方法:仅 owner 可展开 */
-body.is-owner .lg-expand{display:inline-block;}
 /* 待处理三行卡:①类型+反馈本体 ②关联新闻(可点) ③提出人+日期 */
 .lg-live{display:block;padding:11px 0;border-bottom:1px solid var(--line-soft);font-size:14px;}
 .lg-line1{display:flex;align-items:baseline;gap:8px;}
@@ -155,7 +157,7 @@ body.is-owner .lg-expand{display:inline-block;}
 a.lg-news{color:var(--accent);text-decoration:none;}
 a.lg-news:hover{text-decoration:underline;}
 .lg-line3{display:flex;align-items:center;gap:10px;margin-top:6px;}
-.lg-cov{flex:none;font-size:12px;font-weight:600;color:var(--accent);}
+@media(max-width:640px){.ledger-answer{grid-template-columns:1fr;gap:2px}.ledger-question{font-size:19px}.ledger-focus{font-size:17px;}}
 /* 时间问候 */
 .greeting{font-family:var(--serif);font-size:15.5px;color:var(--ink-soft);margin:0 0 20px;letter-spacing:.01em;}
 .greeting-sub{color:var(--muted);}

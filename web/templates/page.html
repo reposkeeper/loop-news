@@ -41,7 +41,7 @@
       {{DATE_NAV}}
       <div class="nav-sys">
         <div class="nav-section">系统</div>
-        <a class="nav-link" data-target="view-feedback" href="#feedback">📋 反馈台账</a>
+        <a class="nav-link" data-target="view-feedback" href="#feedback">📋 进化台账</a>
         <a class="nav-link nav-owner" data-target="view-dashboard" href="#dashboard">📊 自进化仪表盘</a>
         {{SYS_OWNER_NAV}}
         <button class="nav-link" id="logoutBtn">退出</button>
@@ -121,13 +121,13 @@
 
   /* ---- hash 路由:同页切换日期/线索 ---- */
   function showTarget(){
-    var raw=(location.hash||"").replace(/^#/, ""), date=raw, item="";
+    var raw=(location.hash||"").replace(/^#/, ""), date=raw, item="", ledgerDate="";
     if(raw.indexOf("__")>-1){var p=raw.split("__");date=p[0];item=p[1];}
     var targetId;
     if(date==="threads"||date==="") targetId="view-threads";
     else if(date==="favorites") targetId="view-favorites";
     else if(date==="follows") targetId="view-follows";
-    else if(date==="feedback") targetId="view-feedback";
+    else if(date==="feedback"||date.indexOf("feedback/")===0){targetId="view-feedback";ledgerDate=date.indexOf("feedback/")===0?date.slice(9):"";}
     else if(date==="dashboard") targetId="view-dashboard";
     else if(date.indexOf("dossier-")===0) targetId=date;
     else targetId="day-"+date;
@@ -135,13 +135,13 @@
     document.querySelectorAll(".view").forEach(function(v){var on=(v.id===targetId);v.classList.toggle("active",on);if(on)found=true;});
     if(!found){var first=document.querySelector(".view.day");if(first){first.classList.add("active");targetId=first.id;}}
     reportView(item?(targetId+"__"+item):targetId);
-    document.body.classList.toggle("wide-view",targetId==="view-feedback");   // 台账两列铺满全宽,其余视图保持阅读版式
+    document.body.classList.remove("wide-view");
     document.querySelectorAll(".nav-link").forEach(function(a){a.classList.toggle("current",a.getAttribute("data-target")===targetId);});
     if(item){var el=document.getElementById("item-"+item);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(function(){el.classList.remove("flash");},1600);}}
     else{window.scrollTo(0,0);}
     if(targetId==="view-favorites") loadFavorites();
     if(targetId==="view-follows") loadFollows();
-    if(targetId==="view-feedback") loadFeedbackLedger();
+    if(targetId==="view-feedback"){selectLedgerDate(ledgerDate);loadFeedbackLedger();}
     if(targetId.indexOf("dossier-")===0) markRead(targetId);
     document.getElementById("sidebar").classList.remove("open");
   }
@@ -244,15 +244,22 @@
     }).catch(function(){box.innerHTML='<p class="empty">加载失败:反馈服务未连接?</p>';});
   }
 
-  /* ---- 反馈台账:右列=待处理队列(实时);左列=已收纳,按 data-text 反查补提出人(对照 window.__LEDGER)。
-          「只看我提的」按 data-mine 过滤两列(mine 由 API 按会话标注;左列经匹配/data-user 推得)。
+  /* ---- 进化台账:按日期展示每日处理记录;待处理队列实时加载。
+          「只看我提的」按 data-mine 过滤(mine 由 API 按会话标注;已处理记录经匹配/data-user 推得)。
           收纳判定/提出人匹配 = assets/ledger-match.js(关键逻辑,单测覆盖;三道闸防误吞) ---- */
+  function selectLedgerDate(wanted){
+    var pages=document.querySelectorAll("#lgDone .ledger-day"),chosen="";
+    pages.forEach(function(p){if(!chosen&&(!wanted||p.getAttribute("data-ledger-date")===wanted))chosen=p.getAttribute("data-ledger-date")||"";});
+    if(!chosen&&pages.length)chosen=pages[0].getAttribute("data-ledger-date")||"";
+    pages.forEach(function(p){p.classList.toggle("active",p.getAttribute("data-ledger-date")===chosen);});
+    document.querySelectorAll(".ledger-date-link").forEach(function(a){a.classList.toggle("current",a.getAttribute("data-ledger-date")===chosen);});
+  }
   function loadFeedbackLedger(){
     var box=document.getElementById("fbLedgerLive"); if(!box)return;
     if(!FB.enabled||!API){box.innerHTML='<p class="empty">未配置反馈服务。</p>';return;}
     var LM=window.LedgerMatch;
     if(!LM){box.innerHTML='<p class="empty">加载失败:ledger-match.js 未加载。</p>';return;}
-    var coveredList=[];(((window.__LEDGER||{}).cycles)||[]).forEach(function(cy){(cy.covered||[]).forEach(function(c){if(c.text||c.ts)coveredList.push({text:c.text||"",ts:c.ts||""});});});
+    var ledger=window.__LEDGER||{},coveredList=LM.coveredFromLedger(ledger);
     function tagsOf(it){var t=it.tags;if(typeof t==="string"){try{t=JSON.parse(t);}catch(e){t=[];}}return Array.isArray(t)?t:[];}
     box.innerHTML='<p class="empty">加载中…</p>';
     Promise.all([
@@ -285,14 +292,14 @@
           +'<div class="lg-line3">'+(x.user?'<span class="lg-user">'+esc(x.user)+'</span>':'')+'<span class="lg-date">'+esc((x.ts||"").slice(0,10))+'</span></div>'
           +'</div>';
       }).join(""):'<p class="empty">没有排队的反馈。点新闻底部的 👍/👎/✓,或右下「➕ 想看的话题」。</p>';
-      // 左列:提出人。ledger 自带 data-user 直接采信;否则用 ledger-match 同一套判定反查(data-ts 结构化锚优先;多人去重最多 3 个)
-      document.querySelectorAll("#lgDone .lg-item[data-text]").forEach(function(li){
+      // 已处理记录:提出人。ledger 自带 data-user 直接采信;否则用 ledger-match 同一套判定反查。
+      document.querySelectorAll('#lgDone .ledger-change[data-source="feedback"][data-text]').forEach(function(li){
         var du=li.getAttribute("data-user")||"";
         if(du){if(ME&&du===ME)li.setAttribute("data-mine","1");return;}
         var t=li.getAttribute("data-text"), dts=li.getAttribute("data-ts")||""; if(!t&&!dts)return;
         var r=LM.matchProposers({text:t,ts:dts},pool);
         if(r.mine)li.setAttribute("data-mine","1");
-        if(r.users.length&&!li.querySelector(".lg-user")){var s=document.createElement("span");s.className="lg-user";s.textContent=r.users.slice(0,3).join("、");li.insertBefore(s,li.querySelector(".lg-cov"));}
+        if(r.users.length&&!li.querySelector(".lg-user")){var s=document.createElement("span");s.className="lg-user";s.textContent=r.users.slice(0,3).join("、");li.querySelector(".ledger-change-meta").appendChild(s);}
       });
       applyMineFilter();
     }).catch(function(){box.innerHTML='<p class="empty">加载失败:反馈服务未连接?</p>';});
@@ -303,7 +310,7 @@
     var view=document.getElementById("view-feedback"); if(!view||!mineBtn)return;
     var on=mineBtn.getAttribute("aria-pressed")==="true";
     view.classList.toggle("mine-only",on);
-    var anyDone=view.querySelector("#lgDone .lg-item"),doneMine=view.querySelector('#lgDone .lg-item[data-mine="1"]');
+    var anyDone=view.querySelector("#lgDone .ledger-day.active .ledger-change"),doneMine=view.querySelector('#lgDone .ledger-day.active .ledger-change[data-mine="1"]');
     var anyPend=view.querySelector("#lgPending .lg-live"),pendMine=view.querySelector('#lgPending .lg-live[data-mine="1"]');
     var ed=document.getElementById("mineEmptyDone"),ep=document.getElementById("mineEmptyPending");
     if(ed)ed.hidden=!(on&&anyDone&&!doneMine);
@@ -318,14 +325,6 @@
       applyMineFilter();
     });
   }
-  /* 已收纳条目「方法 ▾」折叠:按钮仅 .is-owner 可见(CSS),点击再校验一次角色 */
-  document.addEventListener("click",function(ev){
-    var b=ev.target&&ev.target.closest?ev.target.closest(".lg-expand"):null; if(!b)return;
-    if(!document.body.classList.contains("is-owner"))return;
-    var how=b.parentElement.querySelector(".lg-how"); if(!how)return;
-    how.hidden=!how.hidden; b.textContent=how.hidden?"方法 ▾":"方法 ▴";
-  });
-
   /* ---- 专题更新红点(per-user,已读存 R2 reads/<uid>)---- */
   function loadReads(){
     if(!FB.enabled||!API)return;

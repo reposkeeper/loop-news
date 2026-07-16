@@ -77,6 +77,6 @@ OWNER_EMAIL=you@example.com bash scripts/setup-auth.sh
 - **夜间模式**:任何用户可在页头切换 自动/浅色/深色 三档主题,选择会同步进账号(跨设备一致),无闪屏。
 
 ## 反馈的消费方(在新闻仓)
-反馈存 D1(按 `user_id` 隔离,见 `worker/schema.sql` 的 `feedback` 表),**只有 `role=owner` 的反馈驱动全局 prompts/config 进化**(普通用户反馈是个人数据,尚未消费)。消化反馈的 ln-evolve 循环在新闻仓 loop-news-ops,本仓只负责存与提供接口:
-- **owner 本机直查**:`npx wrangler d1 execute loop-news-db --remote --command "SELECT * FROM feedback"`(已 `wrangler login`,无需 session cookie)。
-- **HTTP 接口**(供前端/新闻仓消费):`GET https://feedback.你的域名/feedback?role=owner`(需带登录 session cookie)。
+反馈存 D1(按 `user_id` 隔离,见 `worker/schema.sql` 的 `feedback` 表)。新闻仓的 ln-evolve 会读取 **owner + viewer** 的反馈与请求,用于全局改进;owner 明确指令优先,个性化以后再做。本仓负责存储、提供接口,并把新闻仓的 `data/feedback_ledger.json` 编译成按日期浏览的「📋 进化台账」:每一天用普通中文展示处理了谁的反馈、怎么处理、结果和下次影响,也展示跑新闻时系统主动完成的优化。
+- **本机直查**:`npx wrangler d1 execute loop-news-db --remote --command "SELECT * FROM feedback"`(已 `wrangler login`,无需 session cookie)。
+- **HTTP 接口**(供前端查看本人/owner 查看全局):`GET https://feedback.你的域名/feedback`(需带登录 session cookie;返回范围由服务端角色控制)。
