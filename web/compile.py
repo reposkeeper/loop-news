@@ -569,20 +569,16 @@ def _ledger_change(c):
 def render_feedback(ledger):
     """「📋 进化台账」按日期浏览,每一天像一页新闻;处理过程对所有登录用户可见。"""
     days = ledger_days(ledger)
-    nav = "".join(f'<a class="ledger-date-link" data-ledger-date="{e(day["date"])}" href="#feedback/{e(day["date"])}">{e(day["date"])}</a>' for day in days)
     pages = []
     for day in days:
         changes = "".join(_ledger_change(c) for c in day.get("changes", [])) or '<p class="empty">这一天没有为了显得进步而硬改规则。</p>'
         pages.append(f'<article class="ledger-day" id="ledger-day-{e(day["date"])}" data-ledger-date="{e(day["date"])}">'
-                     f'<h1 class="day-date">{e(day["date"])}</h1><p class="ledger-focus">今天重点:{e(day.get("focus", ""))}</p>'
+                     f'<span class="eyebrow">进化台账</span><h1 class="day-date">{e(day["date"])}</h1><p class="ledger-focus">今天重点:{e(day.get("focus", ""))}</p>'
                      f'<p class="intro">{e(day.get("summary", ""))}</p><div class="ledger-changes">{changes}</div>'
                      f'<section class="ledger-tomorrow"><h2 class="section-title">明天接着做什么</h2><p>{e(day.get("tomorrow", ""))}</p></section></article>')
     pages_html = "".join(pages) or '<p class="empty">还没有每日进化记录。</p>'
     return ('<section class="view" id="view-feedback">'
-            '<h1 class="day-date">📋 进化台账</h1>'
-            '<p class="intro">这里不讲系统黑话,只按天说明:谁提出了什么、我们怎么处理、结果怎样、下次会有什么不同。系统自己发现并修好的问题也会写在这里。</p>'
             '<div class="lg-tools"><button class="mine-toggle" id="mineToggle" type="button" aria-pressed="false">只看我提的</button></div>'
-            f'<nav class="ledger-date-nav" aria-label="进化台账日期">{nav}</nav>'
             f'<section id="lgDone">{pages_html}<p class="empty" id="mineEmptyDone" hidden>这一天没有你提出的改进。</p></section>'
             '<section class="ledger-pending" id="lgPending"><h2 class="section-title">还在排队</h2>'
             '<p class="ledger-pending-note">这些意见还没有完成处理。处理完成后会进入对应日期的页面。</p>'
@@ -786,6 +782,16 @@ def render_nav(dates, analyses):
     return "\n".join(links)
 
 
+def render_evolution_nav(ledger):
+    links = []
+    for day in ledger_days(ledger):
+        count = len(day.get("changes", []))
+        links.append(f'<a class="nav-link evolution-day" data-ledger-date="{e(day["date"])}" '
+                     f'href="#evolution/{e(day["date"])}">{e(day["date"])}'
+                     f'<br><span class="nd">{count} 条改变</span></a>')
+    return "\n".join(links) or '<p class="empty nav-empty">还没有进化记录。</p>'
+
+
 def main():
     os.makedirs(DOCS_DIR, exist_ok=True)
     cfg = load_yaml_min(CFG_PATH) if os.path.exists(CFG_PATH) else {}
@@ -804,6 +810,7 @@ def main():
     follows_view = render_follows()
     ledger = load_json(os.path.join(OPS, "data", "feedback_ledger.json"), {}) or {}
     feedback_view = render_feedback(ledger)
+    evolution_date_nav = render_evolution_nav(ledger)
     scores = load_json(os.path.join(OPS, "state", "scores.json"), {}) or {}
     srcq = load_json(os.path.join(OPS, "data", "source_quality.json"), {}) or {}
     dashboard_view = render_dashboard(scores, srcq)
@@ -823,6 +830,7 @@ def main():
         "{{SITE_SUBTITLE}}": e(cfg_get(cfg, "site.subtitle")),
         "{{PAGE_DESC}}": e(analyses[dates[0]].get("summary_zh", "").replace("==", "").replace("**", "")),
         "{{DATE_NAV}}": date_nav,
+        "{{EVOLUTION_DATE_NAV}}": evolution_date_nav,
         "{{THREADS_VIEW}}": threads_view,
         "{{FAVORITES_VIEW}}": favorites_view,
         "{{FOLLOWS_VIEW}}": follows_view,

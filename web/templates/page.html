@@ -18,8 +18,12 @@
 <header class="site-header">
   <div class="hwrap">
     <button class="menu-toggle" aria-label="切换菜单">☰</button>
-    <a class="brand" href="#"><img class="brand-mark" src="favicon.svg" alt="" width="26" height="26">{{SITE_TITLE}}</a>
+    <a class="brand" href="#news"><img class="brand-mark" src="favicon.svg" alt="" width="26" height="26"><span class="brand-name">{{SITE_TITLE}}</span></a>
     <span class="subtitle">{{SITE_SUBTITLE}}</span>
+    <nav class="mode-switch" aria-label="主要内容">
+      <a class="mode-link" data-mode="news" href="#news">新闻</a>
+      <a class="mode-link" data-mode="evolution" href="#evolution">进化</a>
+    </nav>
     <div class="theme-switch">
       <select class="theme-select" id="themeSelect" aria-label="主题">
         <option value="auto">🌗 跟随系统</option>
@@ -32,16 +36,24 @@
 
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <nav>
-      <a class="nav-link" data-target="view-threads" href="#threads">🧵 线索时间线</a>
-      <a class="nav-link" data-target="view-favorites" href="#favorites">★ 我的收藏</a>
-      <a class="nav-link" data-target="view-follows" href="#follows">✓ 我的关注</a>
-      {{DOSSIER_NAV}}
-      <div class="nav-section">每日</div>
-      {{DATE_NAV}}
+    <nav aria-label="日期与功能">
+      <div class="nav-mode-panel" id="newsNav">
+        <div class="nav-section">新闻日期</div>
+        {{DATE_NAV}}
+        <div class="nav-secondary">
+          <div class="nav-section">其它内容</div>
+          <a class="nav-link" data-target="view-threads" href="#threads">🧵 线索时间线</a>
+          <a class="nav-link" data-target="view-favorites" href="#favorites">★ 我的收藏</a>
+          <a class="nav-link" data-target="view-follows" href="#follows">✓ 我的关注</a>
+          {{DOSSIER_NAV}}
+        </div>
+      </div>
+      <div class="nav-mode-panel" id="evolutionNav" hidden>
+        <div class="nav-section">进化日期</div>
+        {{EVOLUTION_DATE_NAV}}
+      </div>
       <div class="nav-sys">
         <div class="nav-section">系统</div>
-        <a class="nav-link" data-target="view-feedback" href="#feedback">📋 进化台账</a>
         <a class="nav-link nav-owner" data-target="view-dashboard" href="#dashboard">📊 自进化仪表盘</a>
         {{SYS_OWNER_NAV}}
         <button class="nav-link" id="logoutBtn">退出</button>
@@ -121,22 +133,30 @@
 
   /* ---- hash 路由:同页切换日期/线索 ---- */
   function showTarget(){
-    var raw=(location.hash||"").replace(/^#/, ""), date=raw, item="", ledgerDate="";
+    var raw=(location.hash||"").replace(/^#/, ""), date=raw, item="", ledgerDate="", mode="news";
     if(raw.indexOf("__")>-1){var p=raw.split("__");date=p[0];item=p[1];}
     var targetId;
-    if(date==="threads"||date==="") targetId="view-threads";
+    if(date==="news"||date===""){var latest=document.querySelector(".view.day");targetId=latest?latest.id:"view-threads";}
+    else if(date==="threads") targetId="view-threads";
     else if(date==="favorites") targetId="view-favorites";
     else if(date==="follows") targetId="view-follows";
-    else if(date==="feedback"||date.indexOf("feedback/")===0){targetId="view-feedback";ledgerDate=date.indexOf("feedback/")===0?date.slice(9):"";}
-    else if(date==="dashboard") targetId="view-dashboard";
+    else if(date==="evolution"||date.indexOf("evolution/")===0||date==="feedback"||date.indexOf("feedback/")===0){
+      targetId="view-feedback";mode="evolution";
+      ledgerDate=date.indexOf("evolution/")===0?date.slice(10):(date.indexOf("feedback/")===0?date.slice(9):"");
+    }
+    else if(date==="dashboard"){targetId="view-dashboard";mode="evolution";}
     else if(date.indexOf("dossier-")===0) targetId=date;
     else targetId="day-"+date;
     var found=false;
     document.querySelectorAll(".view").forEach(function(v){var on=(v.id===targetId);v.classList.toggle("active",on);if(on)found=true;});
-    if(!found){var first=document.querySelector(".view.day");if(first){first.classList.add("active");targetId=first.id;}}
+    if(!found){var first=document.querySelector(".view.day");if(first){first.classList.add("active");targetId=first.id;mode="news";}}
     reportView(item?(targetId+"__"+item):targetId);
     document.body.classList.remove("wide-view");
     document.querySelectorAll(".nav-link").forEach(function(a){a.classList.toggle("current",a.getAttribute("data-target")===targetId);});
+    var newsNav=document.getElementById("newsNav"),evolutionNav=document.getElementById("evolutionNav");
+    if(newsNav)newsNav.hidden=mode!=="news";
+    if(evolutionNav)evolutionNav.hidden=mode!=="evolution";
+    document.querySelectorAll(".mode-link").forEach(function(a){a.classList.toggle("current",a.getAttribute("data-mode")===mode);});
     if(item){var el=document.getElementById("item-"+item);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(function(){el.classList.remove("flash");},1600);}}
     else{window.scrollTo(0,0);}
     if(targetId==="view-favorites") loadFavorites();
@@ -147,7 +167,7 @@
   }
   window.addEventListener("hashchange",showTarget);
   document.addEventListener("DOMContentLoaded",function(){
-    if(!location.hash){var first=document.querySelector(".nav-link.day");if(first){location.hash=first.getAttribute("href");}}
+    if(!location.hash)location.hash="news";
     showTarget();
     loadReads();
     initTheme();
@@ -252,7 +272,8 @@
     pages.forEach(function(p){if(!chosen&&(!wanted||p.getAttribute("data-ledger-date")===wanted))chosen=p.getAttribute("data-ledger-date")||"";});
     if(!chosen&&pages.length)chosen=pages[0].getAttribute("data-ledger-date")||"";
     pages.forEach(function(p){p.classList.toggle("active",p.getAttribute("data-ledger-date")===chosen);});
-    document.querySelectorAll(".ledger-date-link").forEach(function(a){a.classList.toggle("current",a.getAttribute("data-ledger-date")===chosen);});
+    document.querySelectorAll(".nav-link.evolution-day").forEach(function(a){a.classList.toggle("current",a.getAttribute("data-ledger-date")===chosen);});
+    applyMineFilter();
   }
   function loadFeedbackLedger(){
     var box=document.getElementById("fbLedgerLive"); if(!box)return;
