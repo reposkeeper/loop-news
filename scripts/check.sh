@@ -19,6 +19,7 @@ if LN_OPS_DIR="$PWD/tests/fixtures" LN_DOCS_DIR="$TMP" python3 web/compile.py >/
     || ! grep -q 'id="newsNav"' "$TMP/index.html" \
     || ! grep -q 'id="evolutionNav"' "$TMP/index.html" \
     || ! grep -q 'href="#evolution/2026-07-17"' "$TMP/index.html" \
+    || ! grep -q 'favicon.svg?v=2' "$TMP/index.html" \
     || grep -q 'ledger-date-nav' "$TMP/index.html"; then
     echo "  ✗ 新闻/进化双入口或左右日期布局未正确编译"; fail=1
   else
