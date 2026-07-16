@@ -143,10 +143,12 @@ body.is-owner .nav-owner{display:block;}
 .lg-type{flex:none;font-size:11px;font-weight:700;color:var(--on-ink);background:var(--muted);border-radius:5px;padding:2px 8px;}
 .lg-user{flex:none;font-size:12px;color:var(--muted);background:var(--line-soft);border-radius:5px;padding:1px 7px;}
 .ledger-kind{font-size:12px;color:var(--faint);}
-.ledger-question{font-family:var(--serif);font-size:21px;line-height:1.45;color:var(--ink);margin:0 0 16px;}
-.ledger-answer{display:grid;grid-template-columns:118px 1fr;gap:16px;margin:10px 0;align-items:start;}
-.ledger-answer h3{font-size:12px;line-height:1.65;color:var(--muted);margin:0;font-weight:600;}
-.ledger-answer p{font-size:14.5px;line-height:1.75;color:var(--ink-soft);margin:0;}
+.ledger-question{font-family:var(--serif);font-size:21px;line-height:1.45;color:var(--ink);margin:0 0 14px;}
+.ledger-answer-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;}
+.ledger-answer{min-width:0;padding:14px 16px;background:var(--surface);border:1px solid var(--line-soft);border-radius:8px;}
+.ledger-answer-action{grid-column:1/-1;}
+.ledger-answer h3{font-size:11.5px;line-height:1.4;letter-spacing:.04em;color:var(--muted);margin:0 0 7px;font-weight:600;}
+.ledger-answer p{font-size:14.5px;line-height:1.8;color:var(--ink-soft);margin:0;overflow-wrap:anywhere;}
 .ledger-tomorrow{margin:28px 0 8px;padding:18px 20px;background:var(--surface);border:1px solid var(--line-soft);border-radius:8px;}
 .ledger-tomorrow .section-title{margin-top:0;}
 .ledger-tomorrow p{margin:0;color:var(--ink-soft);line-height:1.75;}
@@ -162,7 +164,7 @@ body.is-owner .nav-owner{display:block;}
 a.lg-news{color:var(--accent);text-decoration:none;}
 a.lg-news:hover{text-decoration:underline;}
 .lg-line3{display:flex;align-items:center;gap:10px;margin-top:6px;}
-@media(max-width:640px){.ledger-answer{grid-template-columns:1fr;gap:2px}.ledger-question{font-size:19px}.ledger-focus{font-size:17px;}}
+@media(max-width:640px){.ledger-answer-grid{grid-template-columns:1fr}.ledger-answer-action{grid-column:auto}.ledger-question{font-size:19px}.ledger-focus{font-size:17px;}}
 /* 时间问候 */
 .greeting{font-family:var(--serif);font-size:15.5px;color:var(--ink-soft);margin:0 0 20px;letter-spacing:.01em;}
 .greeting-sub{color:var(--muted);}
