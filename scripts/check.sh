@@ -12,8 +12,15 @@ if LN_OPS_DIR="$PWD/tests/fixtures" LN_DOCS_DIR="$TMP" python3 web/compile.py >/
     echo "  ✗ 编译输出残留未替换 token"; fail=1
   elif ! grep -q 'id="ledger-day-2026-07-17"' "$TMP/index.html" || ! grep -q '下次会有什么不同' "$TMP/index.html"; then
     echo "  ✗ 每日进化台账未按 v2 日期页正确编译"; fail=1
+  elif ! grep -q 'data-mode="news" href="#news">新闻</a>' "$TMP/index.html" \
+    || ! grep -q 'data-mode="evolution" href="#evolution">进化</a>' "$TMP/index.html" \
+    || ! grep -q 'id="newsNav"' "$TMP/index.html" \
+    || ! grep -q 'id="evolutionNav"' "$TMP/index.html" \
+    || ! grep -q 'href="#evolution/2026-07-17"' "$TMP/index.html" \
+    || grep -q 'ledger-date-nav' "$TMP/index.html"; then
+    echo "  ✗ 新闻/进化双入口或左右日期布局未正确编译"; fail=1
   else
-    echo "  ✓ compile 通过、无残留 token;每日进化台账 v2 已渲染"
+    echo "  ✓ compile 通过、无残留 token;新闻/进化均为左侧日期、右侧内容"
   fi
 else
   echo "  ✗ web/compile.py 失败:$(tail -1 /tmp/ln_compile.log)"; fail=1
