@@ -1,6 +1,5 @@
 <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Loop News">
-  <rect width="64" height="64" rx="15" fill="#151619"/>
-  <path d="M18.5 18.5V45.5H32" fill="none" stroke="#FAF8F3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M32 45.5V18.5L47 45.5V18.5" fill="none" stroke="#35B8A2" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="47" cy="18.5" r="3.5" fill="#D4A94F"/>
+  <rect width="64" height="64" rx="15" fill="#17171A"/>
+  <path d="M28 17h8a13 13 0 0 1 0 26H24" fill="none" stroke="#F8F6F0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 47h-8a13 13 0 0 1 0-26h12" fill="none" stroke="#55C7B4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

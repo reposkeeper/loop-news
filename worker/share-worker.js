@@ -19,6 +19,7 @@ const CORS = {
 const SERIF = "Noto Serif SC", SANS = "Noto Sans SC";
 const C = { ink: "#1A1A1F", soft: "#3A3A42", muted: "#86868C", line: "#E5E4DF", paper: "#FBFAF7", accent: "#1F5C57", predict: "#5B3FB0", date: "#33333A", frame: "#232228" };
 const BRAND = "Playfair Display", MONO = "JetBrains Mono";
+const BRAND_MARK = "data:image/svg+xml,%3Csvg viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='64' height='64' rx='15' fill='%2317171A'/%3E%3Cpath d='M28 17h8a13 13 0 0 1 0 26H24' fill='none' stroke='%23F8F6F0' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M36 47h-8a13 13 0 0 1 0-26h12' fill='none' stroke='%2355C7B4' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E";
 // 分辨率:卡片按 1200 逻辑设计,输出放大到 OUT_W(更清晰)。scalePx 把 HTML 里所有 px 统一乘 K
 // (line-height/flex 等无单位值不受影响;图表 base64 用 __CHART_URI__ 占位、缩放后再填,避免被误改)。
 const OUT_W = 1600, K = OUT_W / 1200;   // 输出宽度;2000 时图表卡偶发超 Worker CPU 限额(503),1600 稳定且清晰
@@ -50,6 +51,13 @@ function frameWrap(inner) {
     + `<div style="display:flex;flex:1;flex-direction:column;font-family:'${SERIF}';padding:62px 66px 64px;">${inner}</div></div>`;
 }
 
+function brandLockup() {
+  return `<div style="display:flex;align-items:center;">`
+    + `<img src="${BRAND_MARK}" width="54" height="54" style="width:54px;height:54px;margin-right:18px;"/>`
+    + `<div style="display:flex;font-family:'${BRAND}';font-weight:700;font-size:66px;color:${C.ink};">Loop News</div>`
+    + `</div>`;
+}
+
 // 卡片(2× 物理像素;所有数值即最终 px)
 function cardHtml(d) {
   const deep = d.kind === "deep";
@@ -74,7 +82,7 @@ function cardHtml(d) {
 
   return frameWrap(`
     <div style="display:flex;align-items:flex-end;padding-bottom:30px;border-bottom:3px solid ${C.ink};">
-      <div style="display:flex;font-family:'${BRAND}';font-weight:700;font-size:66px;color:${C.ink};">Loop News</div>
+      ${brandLockup()}
       <div style="display:flex;margin-left:auto;font-family:'${SERIF}';font-weight:400;font-size:33px;color:${C.date};">${esc(d.date || "")}</div>
     </div>
     <div style="display:flex;flex-direction:column;padding:48px 0 0;">
@@ -97,7 +105,7 @@ function releaseHtml(d) {
     + `</div>`).join("");
   return frameWrap(`
     <div style="display:flex;align-items:flex-end;padding-bottom:30px;border-bottom:3px solid ${C.ink};">
-      <div style="display:flex;font-family:'${BRAND}';font-weight:700;font-size:66px;color:${C.ink};">Loop News</div>
+      ${brandLockup()}
       <div style="display:flex;margin-left:auto;font-size:32px;color:${C.date};">更新日志</div>
     </div>
     <div style="display:flex;flex-direction:column;padding:46px 0 0;">
