@@ -445,24 +445,24 @@ def render_podcasts(items, cfg, date):
 def render_day(a, cfg, id_to_date):
     date = a.get("date", "")
     note = a.get("methodology_note_zh", "")
-    note_html = f'<div class="section"><h2 class="section-title">方法论说明</h2><p>{e(note)}</p></div>' if note else ""
+    note_html = f'<div class="section section-method"><h2 class="section-title">方法论说明</h2><p>{e(note)}</p></div>' if note else ""
     pods = render_podcasts(a.get("podcasts", []), cfg, date)
-    pod_section = f'<section class="section"><h2 class="section-title section-title-icon">{ico("mic")}<span>播客 · AI 人物访谈</span></h2>{pods}</section>' if pods else ""
+    pod_section = f'<section class="section section-podcast"><h2 class="section-title section-title-icon">{ico("mic")}<span>播客 · AI 人物访谈</span></h2>{pods}</section>' if pods else ""
     inner = f"""<div class="day-meta">
   <h1 class="day-date">{e(date)}</h1>
   <p class="day-summary">{hl(a.get('summary_zh'))}</p>
 </div>
-<section class="section"><h2 class="section-title">今日要闻 · 共识</h2>
+<section class="section section-consensus"><h2 class="section-title">今日要闻 · 共识</h2>
 {render_consensus(a.get('consensus', []), cfg, date)}
 </section>
-<section class="section"><h2 class="section-title">深度原声</h2>
+<section class="section section-deep"><h2 class="section-title">深度原声</h2>
 {render_deep(a.get('deep', []), cfg, date)}
 </section>
 {pod_section}
-<section class="section"><h2 class="section-title">关联</h2>
+<section class="section section-connections"><h2 class="section-title">关联</h2>
 {render_connections(a.get('connections', []), id_to_date)}
 </section>
-<section class="section"><h2 class="section-title">结论 · 事实 / 推断 / 预测</h2>
+<section class="section section-conclusions"><h2 class="section-title">结论 · 事实 / 推断 / 预测</h2>
 {render_conclusions(a.get('conclusions', []), cfg, date, id_to_date)}
 </section>
 {note_html}"""
