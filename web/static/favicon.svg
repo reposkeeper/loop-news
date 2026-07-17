@@ -1,5 +1,8 @@
 <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Loop News">
   <rect width="64" height="64" rx="15" fill="#17171A"/>
-  <path d="M28 17h8a13 13 0 0 1 0 26H24" fill="none" stroke="#F8F6F0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M36 47h-8a13 13 0 0 1 0-26h12" fill="none" stroke="#55C7B4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 13a19 19 0 0 1 19 19" fill="none" stroke="#E66258" stroke-width="9" stroke-linecap="round"/>
+  <path d="M51 32a19 19 0 0 1-19 19" fill="none" stroke="#E5B64B" stroke-width="9" stroke-linecap="round"/>
+  <path d="M32 51a19 19 0 0 1-19-19" fill="none" stroke="#4DB89E" stroke-width="9" stroke-linecap="round"/>
+  <path d="M13 32a19 19 0 0 1 19-19" fill="none" stroke="#6178D2" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="8.5" fill="#17171A" stroke="#F8F6F0" stroke-width="2"/>
 </svg>
