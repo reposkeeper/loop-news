@@ -52,6 +52,14 @@ for p in ("web/compile.py", "web/templates/page.html", "web/assets/style.css", "
     if emoji.search(open(p, encoding="utf-8").read()):
         errs.append(f"{p}: 含 emoji")
         print("  ✗ 站点界面源码含 emoji " + p)
+for p in ("functions/_middleware.js", "worker/share-worker.js"):
+    src = open(p, encoding="utf-8").read()
+    if ("rx='15' fill='%2317171A'" in src
+            or "fill='%2317171A' stroke='%23F8F6F0'" in src
+            or 'rx="15" fill="#17171A"' in src
+            or 'fill="#17171A" stroke="#F8F6F0"' in src):
+        errs.append(f"{p}: 内嵌 Logo 仍有黑色底或中心填充")
+        print("  ✗ 内嵌 Logo 未保持透明 " + p)
 sys.exit(1 if errs else 0)
 PY
 [ "$ok" = 1 ] && echo "  ✓ shell / python / fixture JSON 自洽"
