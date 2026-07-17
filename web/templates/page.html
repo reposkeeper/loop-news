@@ -9,27 +9,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
-<link rel="alternate icon" href="favicon.ico?v=2" sizes="16x16 32x32 48x48">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+<link rel="alternate icon" href="favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <header class="site-header">
   <div class="hwrap">
-    <button class="menu-toggle" aria-label="切换菜单">☰</button>
-    <a class="brand" href="#news"><img class="brand-mark" src="favicon.svg?v=2" alt="" width="28" height="28"><span class="brand-name">{{SITE_TITLE}}</span></a>
+    <button class="menu-toggle" aria-label="切换菜单"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-menu"></use></svg></button>
+    <a class="brand" href="#news"><img class="brand-mark" src="favicon.svg?v=3" alt="" width="28" height="28"><span class="brand-name">{{SITE_TITLE}}</span></a>
     <span class="subtitle">{{SITE_SUBTITLE}}</span>
     <nav class="mode-switch" aria-label="主要内容">
       <a class="mode-link" data-mode="news" href="#news">新闻</a>
       <a class="mode-link" data-mode="evolution" href="#evolution">进化</a>
     </nav>
     <div class="theme-switch">
+      <svg class="ico theme-leading" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-monitor"></use></svg>
       <select class="theme-select" id="themeSelect" aria-label="主题">
-        <option value="auto">🌗 跟随系统</option>
-        <option value="light">☀ 浅色</option>
-        <option value="dark">🌙 深色</option>
+        <option value="auto">跟随系统</option>
+        <option value="light">浅色</option>
+        <option value="dark">深色</option>
       </select>
+      <svg class="ico theme-chevron" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-chevron-down"></use></svg>
     </div>
   </div>
 </header>
@@ -42,9 +44,9 @@
         {{DATE_NAV}}
         <div class="nav-secondary">
           <div class="nav-section">其它内容</div>
-          <a class="nav-link" data-target="view-threads" href="#threads">🧵 线索时间线</a>
-          <a class="nav-link" data-target="view-favorites" href="#favorites">★ 我的收藏</a>
-          <a class="nav-link" data-target="view-follows" href="#follows">✓ 我的关注</a>
+          <a class="nav-link" data-target="view-threads" href="#threads"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-thread"></use></svg><span>线索时间线</span></a>
+          <a class="nav-link" data-target="view-favorites" href="#favorites"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-bookmark"></use></svg><span>我的收藏</span></a>
+          <a class="nav-link" data-target="view-follows" href="#follows"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-bell"></use></svg><span>我的关注</span></a>
           {{DOSSIER_NAV}}
         </div>
       </div>
@@ -54,9 +56,9 @@
       </div>
       <div class="nav-sys">
         <div class="nav-section">系统</div>
-        <a class="nav-link nav-owner" data-target="view-dashboard" href="#dashboard">📊 自进化仪表盘</a>
+        <a class="nav-link nav-owner" data-target="view-dashboard" href="#dashboard"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-chart"></use></svg><span>自进化仪表盘</span></a>
         {{SYS_OWNER_NAV}}
-        <button class="nav-link" id="logoutBtn">退出</button>
+        <button class="nav-link" id="logoutBtn"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-logout"></use></svg><span>退出</span></button>
       </div>
     </nav>
   </aside>
@@ -76,14 +78,14 @@
 
 <!-- 浮动操作:想看的话题(所有访客)+ 全局反馈(owner 专属) -->
 <div class="fab-stack">
-  <button class="fb fab-feedback" data-act="ask" data-item="__global__" data-date="" data-title="给整站的反馈 / 想法">✍ 反馈</button>
-  <button class="fab-req" id="reqBtn">➕ 想看的话题</button>
+  <button class="fb fab-feedback" data-act="ask" data-item="__global__" data-date="" data-title="给整站的反馈 / 想法"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-message"></use></svg><span>反馈</span></button>
+  <button class="fab-req" id="reqBtn"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-plus-circle"></use></svg><span>想看的话题</span></button>
 </div>
 
 <!-- 反馈对话框(页面内,不跳转) -->
 <div class="fb-modal" id="fbModal" hidden>
   <div class="fb-card" role="dialog" aria-modal="true" aria-label="反馈">
-    <div class="fb-head"><span class="fb-act" id="fbAct"></span><button class="fb-x" id="fbClose" aria-label="关闭">✕</button></div>
+    <div class="fb-head"><span class="fb-act" id="fbAct"></span><button class="fb-x" id="fbClose" aria-label="关闭"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-x"></use></svg></button></div>
     <p class="fb-item" id="fbItem"></p>
     <div class="fb-chips" id="fbChips"></div>
     <textarea class="fb-text" id="fbText" rows="3" placeholder="补充说明(可不写)…"></textarea>
@@ -94,11 +96,11 @@
 <!-- 分享图预览(生成后展示,下面下载 / 复制) -->
 <div class="fb-modal" id="shareModal" hidden>
   <div class="fb-card share-modal-card" role="dialog" aria-modal="true" aria-label="分享图">
-    <div class="fb-head"><span class="fb-act">分享图</span><button class="fb-x" id="shareClose" aria-label="关闭">✕</button></div>
+    <div class="fb-head"><span class="fb-act"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-share"></use></svg><span>分享图</span></span><button class="fb-x" id="shareClose" aria-label="关闭"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-x"></use></svg></button></div>
     <div class="share-preview" id="sharePreview"><span class="share-loading">生成中…</span></div>
     <div class="share-actions">
-      <button class="share-btn-dl" id="shareDownload">⬇ 下载</button>
-      <button class="share-btn-cp" id="shareCopy">⧉ 复制图片</button>
+      <button class="share-btn-dl" id="shareDownload"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-download"></use></svg><span>下载</span></button>
+      <button class="share-btn-cp" id="shareCopy"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-copy"></use></svg><span>复制图片</span></button>
       <span class="fb-msg" id="shareMsg"></span>
     </div>
   </div>
@@ -107,7 +109,7 @@
 <!-- owner 用户管理面板(表 + 邀请 + 启禁 + 活动抽屉) -->
 <div class="fb-modal" id="adminModal" hidden>
   <div class="fb-card admin-box" role="dialog" aria-modal="true" aria-label="用户管理">
-    <div class="fb-head"><span class="fb-act">👥 用户管理</span><button class="fb-x" id="adminClose" aria-label="关闭">✕</button></div>
+    <div class="fb-head"><span class="fb-act"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-users"></use></svg><span>用户管理</span></span><button class="fb-x" id="adminClose" aria-label="关闭"><svg class="ico" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-x"></use></svg></button></div>
     <div class="admin-invite">
       <input id="invEmail" class="fb-text" placeholder="邀请邮箱…" autocomplete="off">
       <input id="invName" class="fb-text" placeholder="名字(可选)">
@@ -123,9 +125,12 @@
 <script src="assets/ledger-match.js"></script>
 <script>
 (function(){
+  function icon(name,extra){return '<svg class="ico'+(extra?' '+extra:'')+'" aria-hidden="true" focusable="false"><use href="assets/icons.svg#icon-'+name+'"></use></svg>';}
+  function noEmoji(s){return String(s||"").replace(/[\u2600-\u27BF\uFE0F\u200D]|[\u{1F000}-\u{1FAFF}]/gu,"");}
   /* ---- 主题:三档下拉(auto/light/dark)+ 持久化 + 账号同步 ---- */
   function applyTheme(t){document.documentElement.setAttribute("data-theme",t);
-    var s=document.getElementById("themeSelect");if(s&&s.value!==t)s.value=t;}
+    var s=document.getElementById("themeSelect");if(s&&s.value!==t)s.value=t;
+    var u=document.querySelector(".theme-leading use");if(u)u.setAttribute("href","assets/icons.svg#icon-"+(t==="light"?"sun":t==="dark"?"moon":"monitor"));}
   function setTheme(t){try{localStorage.setItem("ln-theme",t);}catch(e){} applyTheme(t);
     if(API) fetch(API+"/me/theme",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({theme:t})}).catch(function(){});}
   function initTheme(){var t="auto";try{t=localStorage.getItem("ln-theme")||"auto";}catch(e){} applyTheme(t);
@@ -181,7 +186,7 @@
     if(!API||!t||t===_lastView)return; _lastView=t;
     fetch(API+"/activity",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"view",target:t})}).catch(function(){});
   }
-  var ACT={up:"👍 赞",down:"👎 踩",adopt:"✓ 采用",ask:"✍ 反馈",request:"➕ 想看的话题"}, tags=FB.tags||{}, picked, current=null;
+  var ACT={up:{label:"赞",icon:"thumbs-up"},down:{label:"踩",icon:"thumbs-down"},adopt:{label:"采用",icon:"check-circle"},ask:{label:"反馈",icon:"message"},request:{label:"想看的话题",icon:"plus-circle"}}, tags=FB.tags||{}, picked, current=null;
   function ck(n){var m=document.cookie.match(new RegExp("(?:^|;\\s*)"+n+"=([^;]+)"));return m?decodeURIComponent(m[1]):"";}
   if(ck("lnrole")==="owner") document.body.classList.add("is-owner");
   var ME="";   // 我的显示名(与 API 各接口的 user 列同一口径:name,缺省邮箱 @ 前缀);台账 data-user 判 mine 用
@@ -190,7 +195,7 @@
     if(u.role==="owner") document.body.classList.add("is-owner");
     ME=u.name||((u.email||"").split("@")[0]||"");
     var el=document.getElementById("greeting");
-    if(el&&u.name){el.textContent="你好，"+u.name;el.style.display="";}
+    if(el&&u.name){el.textContent="你好，"+noEmoji(u.name);el.style.display="";}
     try{ if(!localStorage.getItem("ln-theme") && u.theme){ localStorage.setItem("ln-theme",u.theme); applyTheme(u.theme);} }catch(e){}
   }).catch(function(){});}
   var modal=document.getElementById("fbModal"),elAct=document.getElementById("fbAct"),elItem=document.getElementById("fbItem"),
@@ -198,11 +203,11 @@
   /* 启动时从服务器拉一次最新常用词(失败则用编译进来的) */
   if(FB.enabled&&API){fetch(API+"/tags").then(function(r){return r.json();}).then(function(t){if(t&&!t.error)tags=Object.assign({},tags,t);}).catch(function(){});}
   function showFbModal(cur){
-    current=cur;picked=new Set();elAct.textContent=ACT[current.action]||"反馈";elItem.textContent="「"+(current.title||"")+"」";
+    current=cur;picked=new Set();var am=ACT[current.action]||ACT.ask;elAct.innerHTML=icon(am.icon)+"<span>"+am.label+"</span>";elItem.textContent="「"+noEmoji(current.title||"")+"」";
     elText.value="";elMsg.textContent="";elSubmit.disabled=false;
     elText.placeholder=current.action==="request"?"描述想持续看到的新闻类型 / 话题…":"补充说明(可不写)…";
     elChips.innerHTML="";(tags[current.action]||[]).forEach(function(tag){
-      var c=document.createElement("button");c.type="button";c.className="fb-chip";c.textContent=tag;
+      var c=document.createElement("button");c.type="button";c.className="fb-chip";c.textContent=noEmoji(tag);
       c.onclick=function(){if(picked.has(tag)){picked.delete(tag);c.classList.remove("on");}else{picked.add(tag);c.classList.add("on");}};
       elChips.appendChild(c);
     });
@@ -223,7 +228,7 @@
   }
 
   /* ---- 收藏 / 关注(per-user,凭 session cookie)---- */
-  function esc(s){return (s||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function esc(s){return noEmoji(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   function toggleAct(btn){
     if(!FB.enabled||!API)return;
     var isFav=btn.classList.contains("fav"), on=!btn.classList.contains("on");
@@ -231,7 +236,7 @@
     var payload={item_id:btn.dataset.item,date:btn.dataset.date,title:btn.dataset.title,on:on};
     if(!isFav){try{payload.topics=JSON.parse(btn.dataset.topics||"[]");payload.entities=JSON.parse(btn.dataset.entities||"[]");}catch(_){}}
     btn.classList.toggle("on",on);
-    btn.textContent=isFav?(on?"★ 已收藏":"★ 收藏"):(on?"✓ 已关注":"+ 关注");
+    btn.innerHTML=isFav?(icon("bookmark")+"<span>"+(on?"已收藏":"收藏")+"</span>"):(icon("bell")+"<span>"+(on?"已关注":"关注")+"</span>");
     fetch(API+ep,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify(payload)})
       .then(function(r){return r.json();}).then(function(x){if(x&&x.error){btn.classList.toggle("on",!on);}}).catch(function(){btn.classList.toggle("on",!on);});
   }
@@ -241,7 +246,7 @@
     if(!FB.enabled||!API){box.innerHTML='<p class="empty">需要登录后才能查看收藏。</p>';return;}
     box.innerHTML='<p class="empty">加载中…</p>';
     fetch(API+"/favorites",{credentials:"include"}).then(function(r){return r.json();}).then(function(d){
-      if(!d.items||!d.items.length){box.innerHTML='<p class="empty">还没有收藏。点新闻底部的「★ 收藏」即可加入。</p>';return;}
+      if(!d.items||!d.items.length){box.innerHTML='<p class="empty">还没有收藏。点新闻底部的「收藏」即可加入。</p>';return;}
       box.innerHTML=d.items.map(function(it){var href="#"+(it.date||"")+"__"+it.item_id;return '<div class="fav-item"><a href="'+href+'"><span class="fav-date">'+esc(it.date||"")+'</span> '+esc(it.title||it.item_id)+'</a><button class="fav-remove" data-item="'+esc(it.item_id)+'">取消</button></div>';}).join("");
     }).catch(function(){box.innerHTML='<p class="empty">加载失败:反馈服务未连接?</p>';});
   }
@@ -252,7 +257,7 @@
     if(!FB.enabled||!API){box.innerHTML='<p class="empty">需要登录后才能查看关注。</p>';return;}
     box.innerHTML='<p class="empty">加载中…</p>';
     fetch(API+"/follows/mine",{credentials:"include"}).then(function(r){return r.json();}).then(function(d){
-      if(!d.items||!d.items.length){box.innerHTML='<p class="empty">还没有关注。点新闻底部的「+ 关注」,后续采集会持续跟进该主题。</p>';return;}
+      if(!d.items||!d.items.length){box.innerHTML='<p class="empty">还没有关注。点新闻底部的「关注」,后续采集会持续跟进该主题。</p>';return;}
       box.innerHTML=d.items.map(function(it){
         var el=document.getElementById("item-"+it.item_id),day=el?el.closest("section.view.day"):null,date=day?day.id.slice(4):"";
         var chips=[];try{chips=(JSON.parse(it.topics||"[]")||[]).concat(JSON.parse(it.entities||"[]")||[]);}catch(_){chips=[];}
@@ -312,7 +317,7 @@
           +(news?'<div class="lg-line2">'+news+'</div>':'')
           +'<div class="lg-line3">'+(x.user?'<span class="lg-user">'+esc(x.user)+'</span>':'')+'<span class="lg-date">'+esc((x.ts||"").slice(0,10))+'</span></div>'
           +'</div>';
-      }).join(""):'<p class="empty">没有排队的反馈。点新闻底部的 👍/👎/✓,或右下「➕ 想看的话题」。</p>';
+      }).join(""):'<p class="empty">没有排队的反馈。可以在新闻底部选择“赞”“踩”或“采用”,也可以提交想看的话题。</p>';
       // 已处理记录:提出人。ledger 自带 data-user 直接采信;否则用 ledger-match 同一套判定反查。
       document.querySelectorAll('#lgDone .ledger-change[data-source="feedback"][data-text]').forEach(function(li){
         var du=li.getAttribute("data-user")||"";

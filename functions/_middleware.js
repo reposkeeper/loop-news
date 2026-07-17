@@ -10,6 +10,7 @@
 const LOGIN_HTML = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Loop News · 登录</title>
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('ln-theme')||'auto')}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='64' height='64' rx='15' fill='%2317171A'/%3E%3Cpath d='M28 17h8a13 13 0 0 1 0 26H24' fill='none' stroke='%23F8F6F0' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M36 47h-8a13 13 0 0 1 0-26h12' fill='none' stroke='%2355C7B4' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600&display=swap">
@@ -21,6 +22,7 @@ body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1
 .wrap{min-height:100vh;max-width:1140px;margin:0 auto;display:grid;grid-template-columns:1.2fr 400px;padding:0 24px}
 .intro{display:flex;flex-direction:column;justify-content:center;padding:64px 64px 64px 16px;border-right:1px solid var(--ln)}
 .eyebrow{font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--mut);margin:0 0 20px}
+.logo-lockup{display:flex;align-items:center;gap:16px}.logo-mark{width:48px;height:48px;flex:none}
 .headline{font-family:"Newsreader","Songti SC","Noto Serif SC",Georgia,"Times New Roman",serif;font-size:clamp(40px,5vw,64px);font-weight:600;line-height:1.1;letter-spacing:-.015em;margin:0}
 .stand{font-family:"Newsreader","Songti SC","Noto Serif SC",Georgia,serif;font-size:19px;line-height:1.68;color:var(--soft);border-top:1px solid var(--ink);margin:28px 0 0;padding-top:20px;max-width:42ch}
 .grades{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:26px;font-size:12.5px;letter-spacing:.1em;color:var(--mut)}
@@ -41,7 +43,7 @@ button.link:hover:not(:disabled){background:none;color:var(--hov)}
 @media(max-width:900px){
   .wrap{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;padding:32px 18px}
   .intro{border:none;padding:0;align-items:center;text-align:center;max-width:430px}
-  .headline{font-size:36px}
+  .logo-lockup{justify-content:center;gap:12px}.logo-mark{width:40px;height:40px}.headline{font-size:36px}
   .stand{font-size:15.5px;line-height:1.62;margin-top:16px;padding-top:14px}
   .grades{justify-content:center;margin-top:18px}
   .foot{display:none}
@@ -51,7 +53,7 @@ button.link:hover:not(:disabled){background:none;color:var(--hov)}
 <body><div class="wrap">
 <section class="intro">
   <p class="eyebrow">邀请制 · 每日出刊</p>
-  <h1 class="headline">Loop News</h1>
+  <div class="logo-lockup"><svg class="logo-mark" viewBox="0 0 64 64" role="img" aria-label="Loop News"><rect width="64" height="64" rx="15" fill="#17171A"/><path d="M28 17h8a13 13 0 0 1 0 26H24" fill="none" stroke="#F8F6F0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 47h-8a13 13 0 0 1 0-26h12" fill="none" stroke="#55C7B4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 class="headline">Loop News</h1></div>
   <p class="stand">事实新闻汇总:多语种采集、中文呈现、深层关联、每日进化。唯一的彩色,留给认知分级。</p>
   <div class="grades"><i class="gf">事实</i><i class="gi">推断</i><i class="gp">预测</i></div>
   <p class="foot">Loop News · 注册需受邀邮箱</p>
