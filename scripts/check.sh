@@ -39,7 +39,7 @@ ok=1
 for f in scripts/*.sh .githooks/pre-commit; do
   bash -n "$f" 2>/dev/null || { echo "  ✗ bash 语法: $f"; ok=0; fail=1; }
 done
-python3 -m py_compile web/compile.py scripts/*.py 2>/dev/null || { echo "  ✗ python 语法错误"; ok=0; fail=1; }
+PYTHONPYCACHEPREFIX="${PYTHONPYCACHEPREFIX:-/tmp/loop-news-pycache}" python3 -m py_compile web/compile.py scripts/*.py 2>/dev/null || { echo "  ✗ python 语法错误"; ok=0; fail=1; }
 python3 - <<'PY' || { ok=0; fail=1; }
 import json, glob, re, sys
 def _check(p):
