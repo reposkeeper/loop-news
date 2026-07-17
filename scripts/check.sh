@@ -22,6 +22,10 @@ if LN_OPS_DIR="$PWD/tests/fixtures" LN_DOCS_DIR="$TMP" python3 web/compile.py >/
     || ! grep -q 'favicon.svg?v=2' "$TMP/index.html" \
     || grep -q 'ledger-date-nav' "$TMP/index.html"; then
     echo "  ✗ 新闻/进化双入口或左右日期布局未正确编译"; fail=1
+  elif [ ! -f "$TMP/assets/icons.svg" ] \
+    || ! grep -q 'assets/icons.svg#icon-menu' "$TMP/index.html" \
+    || ! grep -q 'assets/icons.svg#icon-thumbs-up' "$TMP/index.html"; then
+    echo "  ✗ 统一 SVG 图标未正确编译"; fail=1
   else
     echo "  ✓ compile 通过、无残留 token;新闻/进化均为左侧日期、右侧内容"
   fi
@@ -37,12 +41,17 @@ for f in scripts/*.sh .githooks/pre-commit; do
 done
 python3 -m py_compile web/compile.py scripts/*.py 2>/dev/null || { echo "  ✗ python 语法错误"; ok=0; fail=1; }
 python3 - <<'PY' || { ok=0; fail=1; }
-import json, glob, sys
+import json, glob, re, sys
 def _check(p):
     try: json.load(open(p, encoding="utf-8")); return None
     except Exception as e: return f"{p}: {e}"
 errs = [m for m in (_check(p) for p in glob.glob("tests/fixtures/**/*.json", recursive=True)) if m]
 for m in errs: print("  ✗ fixture JSON 损坏 " + m)
+emoji = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]")
+for p in ("web/compile.py", "web/templates/page.html", "web/assets/style.css", "web/assets/ledger-match.js"):
+    if emoji.search(open(p, encoding="utf-8").read()):
+        errs.append(f"{p}: 含 emoji")
+        print("  ✗ 站点界面源码含 emoji " + p)
 sys.exit(1 if errs else 0)
 PY
 [ "$ok" = 1 ] && echo "  ✓ shell / python / fixture JSON 自洽"

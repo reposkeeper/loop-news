@@ -71,8 +71,22 @@ def cfg_get(cfg, path, default=""):
     return cur
 
 
+EMOJI_RE = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]")
+
+
+def plain(s):
+    """站点正文统一去除 emoji；界面图形只使用本地 SVG 图标。"""
+    return EMOJI_RE.sub("", str(s if s is not None else ""))
+
+
 def e(s):
-    return html.escape(str(s if s is not None else ""))
+    return html.escape(plain(s))
+
+
+def ico(name, extra=""):
+    cls = "ico" + (f" {extra}" if extra else "")
+    return (f'<svg class="{cls}" aria-hidden="true" focusable="false">'
+            f'<use href="assets/icons.svg#icon-{name}"></use></svg>')
 
 
 HL_RE = re.compile(r"==(.+?)==")
@@ -270,17 +284,17 @@ def build_id_to_date():
     return m
 
 
-# ── 反馈按钮(指向 GitHub Issues) ──
+# ── 反馈按钮 ──
 def fb_row(cfg, date, item_id, title):
     """三键反馈(赞/踩/采用),点击弹出页面内对话框(JS 处理),不跳转。"""
     if not cfg_get(cfg, "feedback.enabled", True):
         return ""
     iid, d, t = e(item_id), e(date), e(title)
-    def btn(act, label):
+    def btn(act, icon_name, label):
         return (f'<button class="fb" data-act="{act}" data-item="{iid}" '
-                f'data-date="{d}" data-title="{t}">{label}</button>')
-    return (f'<div class="fb-row">{btn("up", "👍 赞")}{btn("down", "👎 踩")}'
-            f'{btn("adopt", "✓ 采用")}</div>')
+                f'data-date="{d}" data-title="{t}">{ico(icon_name)}<span>{label}</span></button>')
+    return (f'<div class="fb-row">{btn("up", "thumbs-up", "赞")}{btn("down", "thumbs-down", "踩")}'
+            f'{btn("adopt", "check-circle", "采用")}</div>')
 
 
 def act_row(cfg, date, it):
@@ -298,10 +312,10 @@ def act_row(cfg, date, it):
     badge = f"{cc} 家在报" if (cc and not deep) else ""
     share = (f'<button class="act share" data-item="{iid}" data-date="{d}" data-title="{t}" '
              f'data-summary="{e(it.get("summary_zh",""))}" data-source="{e(src)}" data-kind="{kind}" '
-             f'data-badge="{e(badge)}" data-quote="{e(it.get("original_quote",""))}">⤴ 分享</button>')
+             f'data-badge="{e(badge)}" data-quote="{e(it.get("original_quote",""))}">{ico("share")}<span>分享</span></button>')
     return (f'<span class="act-row">'
-            f'<button class="act fav" data-item="{iid}" data-date="{d}" data-title="{t}">★ 收藏</button>'
-            f'<button class="act follow" data-item="{iid}" data-date="{d}" data-title="{t}" data-topics="{topics}" data-entities="{ents}">+ 关注</button>'
+            f'<button class="act fav" data-item="{iid}" data-date="{d}" data-title="{t}">{ico("bookmark")}<span>收藏</span></button>'
+            f'<button class="act follow" data-item="{iid}" data-date="{d}" data-title="{t}" data-topics="{topics}" data-entities="{ents}">{ico("bell")}<span>关注</span></button>'
             f'{share}'
             f'</span>')
 
@@ -327,13 +341,13 @@ def render_consensus(items, cfg, date):
         links = [x for x in (it.get("source_links") or []) if x.get("url")]
         if links:
             srcs = " · ".join(
-                f'<a class="src-link" href="{e(x["url"])}" target="_blank" rel="noopener">{e(x.get("name") or "原文")} ↗</a>'
+                f'<a class="src-link" href="{e(x["url"])}" target="_blank" rel="noopener">{e(x.get("name") or "原文")}{ico("external")}</a>'
                 for x in links)
             src_html = f'<span class="srcs">{srcs}</span>'
         else:
             src_list = " · ".join(e(s) for s in it.get("sources", []))
             url = it.get("url", "")
-            one = f' <a class="src-link" href="{e(url)}" target="_blank" rel="noopener">原文 ↗</a>' if url else ""
+            one = f' <a class="src-link" href="{e(url)}" target="_blank" rel="noopener">原文{ico("external")}</a>' if url else ""
             src_html = f'<span class="badge badge-src">{src_list}</span>{one}'
         out.append(f"""<article class="card" id="item-{e(it.get('id'))}">
   <h3>{e(it.get('title_zh'))}</h3>
@@ -356,7 +370,7 @@ def render_deep(items, cfg, date):
         insight = it.get("insight_zh", "")
         ihtml = f'<p class="insight">{e(insight)}</p>' if insight else ""
         url = it.get("url", "")
-        link = f'<a class="src-link" href="{e(url)}" target="_blank" rel="noopener">来源 ↗</a>' if url else ""
+        link = f'<a class="src-link" href="{e(url)}" target="_blank" rel="noopener">来源{ico("external")}</a>' if url else ""
         out.append(f"""<article class="card deep" id="item-{e(it.get('id'))}">
   <div class="byline"><span class="byline-src">{e(it.get('source'))}</span>{link}</div>
   {pq}
@@ -405,7 +419,7 @@ def render_conclusions(concls, cfg, date, id_to_date):
 
 
 def render_podcasts(items, cfg, date):
-    """🎙️ 播客 · AI 人物访谈:知名播客主 × 知名 AI 人物的整集深访。"""
+    """播客 · AI 人物访谈:知名播客主 × 知名 AI 人物的整集深访。"""
     out = []
     for it in items or []:
         show, host = e(it.get("show", "")), e(it.get("host", ""))
@@ -413,12 +427,12 @@ def render_podcasts(items, cfg, date):
         gt = it.get("guest_title", "")
         guest_line = f"<b>{guest}</b>" + (f" · {e(gt)}" if gt else "")
         url = it.get("url", "")
-        link = f'<a class="src-link" href="{e(url)}" target="_blank" rel="noopener">收听 ↗</a>' if url else ""
+        link = f'<a class="src-link" href="{e(url)}" target="_blank" rel="noopener">收听{ico("external")}</a>' if url else ""
         pq = f'<blockquote class="pq" lang="{e(it.get("lang","en"))}">{e(it.get("quote"))}</blockquote>' if it.get("quote") else ""
         pts = "".join(f"<li>{hl(p)}</li>" for p in it.get("key_points_zh", []))
         pts_html = f'<ul class="pod-points">{pts}</ul>' if pts else ""
         out.append(f"""<article class="card podcast" id="item-{e(it.get('id',''))}">
-  <div class="pod-head"><span class="pod-show">🎙 {show}</span><span class="pod-meta">{host} × {guest_line}</span><span class="pod-date">{e(it.get('date',''))}</span>{link}</div>
+  <div class="pod-head"><span class="pod-show">{ico("mic")}{show}</span><span class="pod-meta">{host} × {guest_line}</span><span class="pod-date">{e(it.get('date',''))}</span>{link}</div>
   <h3>{e(it.get('title_zh'))}</h3>
   {pq}
   <p>{hl(it.get('summary_zh'))}</p>
@@ -433,7 +447,7 @@ def render_day(a, cfg, id_to_date):
     note = a.get("methodology_note_zh", "")
     note_html = f'<div class="section"><h2 class="section-title">方法论说明</h2><p>{e(note)}</p></div>' if note else ""
     pods = render_podcasts(a.get("podcasts", []), cfg, date)
-    pod_section = f'<section class="section"><h2 class="section-title">🎙️ 播客 · AI 人物访谈</h2>{pods}</section>' if pods else ""
+    pod_section = f'<section class="section"><h2 class="section-title section-title-icon">{ico("mic")}<span>播客 · AI 人物访谈</span></h2>{pods}</section>' if pods else ""
     inner = f"""<div class="day-meta">
   <h1 class="day-date">{e(date)}</h1>
   <p class="day-summary">{hl(a.get('summary_zh'))}</p>
@@ -477,7 +491,7 @@ def render_threads(threads):
   <ul class="timeline">{''.join(entries)}</ul>
 </div>""")
     return (f'<section class="view" id="view-threads">'
-            f'<h1 class="day-date">🧵 线索时间线</h1>'
+            f'<h1 class="day-date page-title-icon">{ico("thread")}<span>线索时间线</span></h1>'
             f'<p class="intro">把同一主题/主体跨多天串成一条线,看它如何演进。点任一节点跳到那条新闻。</p>'
             f'{"".join(blocks)}</section>')
 
@@ -485,16 +499,16 @@ def render_threads(threads):
 def render_favorites():
     """「我的收藏」视图外壳;内容由前端按 token 从反馈服务拉取填充。"""
     return ('<section class="view" id="view-favorites">'
-            '<h1 class="day-date">★ 我的收藏</h1>'
+            f'<h1 class="day-date page-title-icon">{ico("bookmark")}<span>我的收藏</span></h1>'
             '<p class="intro">你收藏的新闻(按访问令牌区分,各看各的)。点条目跳到原文位置;可在此取消收藏。</p>'
             '<div id="favList" class="fav-list"><p class="empty">加载中…</p></div>'
             '</section>')
 
 
 def render_follows():
-    """「✓ 我的关注」视图外壳;内容由前端凭会话从反馈服务拉取填充(跳转链接由 JS 按 item_id 反查所在日视图)。"""
+    """「我的关注」视图外壳;内容由前端凭会话从反馈服务拉取填充(跳转链接由 JS 按 item_id 反查所在日视图)。"""
     return ('<section class="view" id="view-follows">'
-            '<h1 class="day-date">✓ 我的关注</h1>'
+            f'<h1 class="day-date page-title-icon">{ico("bell")}<span>我的关注</span></h1>'
             '<p class="intro">你关注的新闻主题(各看各的),后续采集会持续跟进。点条目跳到原文位置;可在此取消关注。</p>'
             '<div id="followList" class="fav-list"><p class="empty">加载中…</p></div>'
             '</section>')
@@ -569,7 +583,7 @@ def _ledger_change(c):
 
 
 def render_feedback(ledger):
-    """「📋 进化台账」按日期浏览,每一天像一页新闻;处理过程对所有登录用户可见。"""
+    """「进化台账」按日期浏览,每一天像一页新闻;处理过程对所有登录用户可见。"""
     days = ledger_days(ledger)
     pages = []
     for day in days:
@@ -594,10 +608,10 @@ DASH_LABELS = [("correlation", "关联度"), ("volume", "数量"), ("analysis", 
 
 
 def render_dashboard(scores, srcq):
-    """📊 自进化仪表盘(owner 专属):DASH_LABELS 各系统分数 + 趋势 + 成分 + 来源分档。"""
+    """自进化仪表盘(owner 专属):DASH_LABELS 各系统分数 + 趋势 + 成分 + 来源分档。"""
     hist = (scores or {}).get("history", [])
     if not hist:
-        return ('<section class="view" id="view-dashboard"><h1 class="day-date">📊 自进化仪表盘</h1>'
+        return (f'<section class="view" id="view-dashboard"><h1 class="day-date page-title-icon">{ico("chart")}<span>自进化仪表盘</span></h1>'
                 '<p class="empty">暂无评分数据(跑 scripts/score.py)。</p></section>')
     cur = hist[-1]
     s = cur.get("scores", {})
@@ -606,10 +620,10 @@ def render_dashboard(scores, srcq):
     def dtxt(k):
         dv = d.get(k)
         if dv is None:
-            return '<span class="dash-d">·</span>'
+            return f'<span class="dash-d">{ico("minus")}</span>'
         cls = "sc-up" if dv > 0 else "sc-down" if dv < 0 else ""
-        arr = "▲" if dv > 0 else "▼" if dv < 0 else "·"
-        return f'<span class="dash-d {cls}">{arr} {"+" if dv >= 0 else ""}{dv}</span>'
+        trend = "trending-up" if dv > 0 else "trending-down" if dv < 0 else "minus"
+        return f'<span class="dash-d {cls}">{ico(trend)}<span>{"+" if dv >= 0 else ""}{dv}</span></span>'
 
     def card(k, lab):
         v = s.get(k)  # None/缺键 = 本轮未计入(score.py 不计入综合分),区别于 0 分
@@ -639,7 +653,7 @@ def render_dashboard(scores, srcq):
                f'<span class="dash-lc">上次评选 {e((srcq or {}).get("last_curation",""))}</span>')
     return (
         '<section class="view" id="view-dashboard">'
-        '<h1 class="day-date">📊 自进化仪表盘</h1>'
+        f'<h1 class="day-date page-title-icon">{ico("chart")}<span>自进化仪表盘</span></h1>'
         f'<p class="intro">系统每轮自评的 {len(DASH_LABELS)} 个分数,目标是都向上涨。数据 {e(cur.get("date",""))} · 由 <code>scripts/score.py</code> 确定性计算。</p>'
         f'<div class="dash-composite"><div class="dash-comp-num">{comp}<span class="dash-comp-d">{comp_d}</span></div>'
         f'<div class="dash-comp-lab">综合分</div><div class="dash-trend">{trend}</div></div>'
@@ -678,7 +692,7 @@ def _dossier_voices(voices):
         role_html = f'<span class="voice-role">{e(role)}</span>' if role else ""
         who = e(v.get("who") or v.get("source", ""))
         url = v.get("url", "")
-        link = f'<a class="src-link" href="{e(url)}" target="_blank" rel="noopener">来源 ↗</a>' if url else ""
+        link = f'<a class="src-link" href="{e(url)}" target="_blank" rel="noopener">来源{ico("external")}</a>' if url else ""
         stance = v.get("stance_zh") or v.get("summary_zh", "")
         stance_html = f'<p class="deep-sum">{e(stance)}</p>' if stance else ""
         out.append(f'<article class="card deep voice"><div class="byline">{role_html}<span class="byline-src">{who}</span>{link}</div>{pq}{stance_html}</article>')
@@ -709,7 +723,7 @@ def render_dossier(d, id_to_date):
     """领域专题(深度报道):核心判断→脉络→数据→各方→分析→反方→看点→来源→方法。"""
     did = e(d.get("id", ""))
     title = e(d.get("title_zh") or d.get("name", ""))
-    P = [f'<div class="dossier-head"><span class="dossier-kicker">📂 {e(d.get("name",""))} · 深度报道</span>'
+    P = [f'<div class="dossier-head"><span class="dossier-kicker">{ico("folder")}{e(d.get("name",""))} · 深度报道</span>'
          f'<h1 class="dossier-title">{title}</h1>']
     if d.get("dek_zh"):
         P.append(f'<p class="dossier-dek">{e(d.get("dek_zh"))}</p>')
@@ -747,7 +761,7 @@ def render_dossier(d, id_to_date):
     # 来源(透明)
     if d.get("sources"):
         srcs = " · ".join(
-            (f'<a class="src-link" href="{e(x.get("url"))}" target="_blank" rel="noopener">{e(x.get("name") or "来源")} ↗</a>' if x.get("url") else e(x.get("name", "")))
+            (f'<a class="src-link" href="{e(x.get("url"))}" target="_blank" rel="noopener">{e(x.get("name") or "来源")}{ico("external")}</a>' if x.get("url") else e(x.get("name", "")))
             for x in d.get("sources"))
         P.append(f'<section class="section"><h2 class="section-title">来源</h2><p class="dossier-sources">{srcs}</p></section>')
     # 方法与局限
@@ -770,7 +784,7 @@ def render_dossier_nav(dossiers):
         return ""
     links = ['<div class="nav-section">专题</div>']
     for d in dossiers:
-        links.append(f'<a class="nav-link dossier" data-target="dossier-{e(d["id"])}" data-updated="{e(d.get("updated",""))}" href="#dossier-{e(d["id"])}">📂 {e(d.get("name",""))}<span class="dot"></span></a>')
+        links.append(f'<a class="nav-link dossier" data-target="dossier-{e(d["id"])}" data-updated="{e(d.get("updated",""))}" href="#dossier-{e(d["id"])}">{ico("folder")}<span>{e(d.get("name",""))}</span><span class="dot"></span></a>')
     return "\n".join(links)
 
 
@@ -847,7 +861,7 @@ def main():
         # 灰度构建:LN_FEEDBACK_API / LN_SHARE_API 环境变量可覆盖 API 基址(指向 gray-*);未设则用 config(生产)。
         "{{FEEDBACK_API}}": e(os.environ.get("LN_FEEDBACK_API") or cfg_get(cfg, "feedback.api_url", "")),
         "{{SHARE_API}}": e(os.environ.get("LN_SHARE_API") or cfg_get(cfg, "feedback.share_api_url", "")),
-        "{{SYS_OWNER_NAV}}": '<button class="nav-link nav-owner" id="adminBtn">👥 用户管理</button>',
+        "{{SYS_OWNER_NAV}}": f'<button class="nav-link nav-owner" id="adminBtn">{ico("users")}<span>用户管理</span></button>',
         "{{FEEDBACK_TAGS}}": json.dumps(fb_tags, ensure_ascii=False),
     }
     for k, v in repl.items():
